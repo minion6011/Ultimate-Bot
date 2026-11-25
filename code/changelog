@@ -1,0 +1,22 @@
++ Required Perm:
+  + purge
+  + ban
+  + unban
+  + kick
+  + user infos
+  + server infos
+  + check custom emojis (emoji, author)
+
++ Edited
+  + custom_emoji_info -> emoji_info
+
++ Added:
+  + /timeout
+
+- Removed:
+  - ?delchannel
+  - ?lockdown / ?unlock
+  - ?mute / ?unmute
+  - ?traslate
+  - ?generate_image
+  - ?meme

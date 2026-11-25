@@ -116,7 +116,7 @@ class Moderation(commands.Cog, name="Moderation"):
         description='Timeouts a user for a specific time'
     )
     @app_commands.checks.has_permissions(moderate_members=True)
-    async def timeout(self, interaction: discord.Interaction, member: discord.Member, seconds: int = 0, minutes: int = 0, hours: int = 0, days: int = 0, reason: str = None):
+    async def timeout(self, interaction: discord.Interaction, member: discord.Member, seconds: int = 0, minutes: int = 0, hours: int = 0, days: int = 0, reason: str = None): # type: ignore
         duration = datetime.timedelta(seconds=seconds, minutes=minutes, hours= hours, days=days)
         await member.timeout(duration, reason=reason)
 
