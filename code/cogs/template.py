@@ -2,12 +2,15 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from config import Config as config
-
 class Template(commands.Cog, name="Template"):
     def __init__(self, client: commands.Bot) -> None:
         self.client = client
     
+    
+    @commands.Cog.listener()
+    async def on_ready(self) -> None:
+        print("Template ready event")
+
 
     @commands.command(
         name="template",

@@ -2,9 +2,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-import datetime
-import psutil
-import requests
+import datetime, psutil, requests
 
 from config import Config as config
 
@@ -23,7 +21,11 @@ class Utility(commands.Cog, name="Utility"):
 			psutil.boot_time()
 		).strftime("`%Y-%m-%d %H:%M:%S`")
 
-		embed = discord.Embed(title = 'System Resource Usage', description = 'See CPU and memory usage of the system.', color=discord.Color.blue())
+		embed = discord.Embed(
+			title = 'System Resource Usage',
+			description = 'See CPU and memory usage of the system.',
+			color = discord.Color.blue()
+		)
 		embed.add_field(
 			name = '`💻` **CPU Usage**', 
 			value = f'{psutil.cpu_percent()}%', 
@@ -60,46 +62,46 @@ class Utility(commands.Cog, name="Utility"):
 	@commands.cooldown(1, 5, commands.BucketType.user)
 	async def serverinfo(self, ctx):
 		embed = discord.Embed(
-			title=f"`{ctx.guild.name}`",
-			color=discord.Colour.blue()
+			title = f"`{ctx.guild.name}`",
+			color = discord.Colour.blue()
 		)
 		if ctx.guild.description != None:
 			embed.description = f"`{ctx.guild.description}`"
 		
 		embed.add_field(
-			name='`👑` Server owner',
-			value=f"<@{ctx.guild.owner_id}>",
-			inline=False
+			name = '`👑` Server owner',
+			value = f"<@{ctx.guild.owner_id}>",
+			inline = False
 		)
 		embed.add_field(
-			name='`👥` Members',
-			value=f'`{ctx.guild.member_count}`', 
-			inline=True
+			name = '`👥` Members',
+			value = f'`{ctx.guild.member_count}`', 
+			inline = True
 		)
 		embed.add_field(
-			name='`📚` Roles',
-			value=f'`{len(ctx.guild.roles)}`',
-			inline=True
+			name = '`📚` Roles',
+			value = f'`{len(ctx.guild.roles)}`',
+			inline = True
 		)
 		embed.add_field(
-			name=f'`💬` Text channels',
-			value=f'`{len(ctx.guild.text_channels)}`',
-			inline=True
+			name = f'`💬` Text channels',
+			value = f'`{len(ctx.guild.text_channels)}`',
+			inline = True
 		)
 		embed.add_field(
-			name=f'`🔊` Voice channels', 
-			value=f'`{len(ctx.guild.voice_channels)}`',
-			inline=True
+			name = f'`🔊` Voice channels', 
+			value = f'`{len(ctx.guild.voice_channels)}`',
+			inline = True
 		)
 		embed.add_field(
-			name=f'`🗯️` Forums channels', 
-			value=f"`{len(ctx.guild.forums)}`",
-			inline=True
+			name = f'`🗯️` Forums channels', 
+			value = f"`{len(ctx.guild.forums)}`",
+			inline = True
 		)
 		embed.add_field(
-			name='`📂`Number of Categories ',
-			value=f'**`{len(ctx.guild.categories)}`**',
-			inline=True
+			name = '`📂`Number of Categories ',
+			value = f'**`{len(ctx.guild.categories)}`**',
+			inline = True
 		)
 
 		if ctx.guild.icon:
@@ -124,46 +126,49 @@ class Utility(commands.Cog, name="Utility"):
 		server_join = member.joined_at.__format__('Date: %A, %d. %B %Y Time: %H:%M:%S')
 		if role == "@everyone":
 			role = None
-		embed = discord.Embed(title=f"**User Info**", color=discord.Colour.blue())
-		embed.add_field(
-			name='`👤` Displayed Server Name',
-			value=member.mention,
-			inline=True
+		embed = discord.Embed(
+			title = f"**User Info**",
+			color = discord.Colour.blue()
 		)
 		embed.add_field(
-			name='`👤` User Name',
-			value=f"`{member.name}`",
-			inline=True
+			name = '`👤` Displayed Server Name',
+			value = member.mention,
+			inline = True
 		)
 		embed.add_field(
-			name='`🪪` User ID',
-			value=f"`{member.id}`",
-			inline=False
+			name = '`👤` User Name',
+			value = f"`{member.name}`",
+			inline = True
 		)
 		embed.add_field(
-			name='`✅` Robot?',
-			value=f"`{member.bot}`",
-			inline=True
+			name = '`🪪` User ID',
+			value = f"`{member.id}`",
+			inline = False
 		)
 		embed.add_field(
-			name='`🔊` Is in voice',
-			value=f"**In:** `{voice_state}`",
-			inline=True
+			name = '`✅` Robot?',
+			value = f"`{member.bot}`",
+			inline = True
 		)
 		embed.add_field(
-			name='`👑` Highest Role',
-			value=f"`{role}`",
-			inline=True
+			name = '`🔊` Is in voice',
+			value = f"**In:** `{voice_state}`",
+			inline = True
 		)
 		embed.add_field(
-			name='`📆` Account Created',
-			value=f"`{acc_created}`",
-			inline=False
+			name = '`👑` Highest Role',
+			value = f"`{role}`",
+			inline = True
 		)
 		embed.add_field(
-			name='`📆` Join Server Date',
-			value=f"`{server_join}`",
-			inline=False
+			name = '`📆` Account Created',
+			value = f"`{acc_created}`",
+			inline = False
+		)
+		embed.add_field(
+			name = '`📆` Join Server Date',
+			value = f"`{server_join}`",
+			inline = False
 		)
 		embed.set_thumbnail(url=member.avatar)
 		await ctx.send(embed=embed)
@@ -183,17 +188,31 @@ class Utility(commands.Cog, name="Utility"):
 			raise Exception("Unable to complete the request")
 		
 		if not response["list"]:
-			embed = discord.Embed(title="Error: No definitions found for the specified word or phrase", color=discord.Color.red())
+			embed = discord.Embed(
+				title = "Error: No definitions found for the specified word or phrase",
+				color = discord.Color.red()
+			)
 
 			await ctx.send(embed=embed)
 			return
 		
-		definition = response["list"][0]["definition"]
-		example = response["list"][0]["example"]
+		definition = str(response["list"][0]["definition"])
+		example = str(response["list"][0]["example"])
 		
-		embed = discord.Embed(title="`📓` Dictionary", colour=discord.Colour.green())
-		embed.add_field(name="Definition", value=f"{definition}", inline=False)
-		embed.add_field(name="Example", value=f"{example}", inline=False)
+		embed = discord.Embed(
+			title = "`📓` Dictionary",
+			color = discord.Colour.green()
+		)
+		embed.add_field(
+			name = "Definition",
+			value = definition,
+			inline = False
+		)
+		embed.add_field(
+			name = "Example",
+			value = example,
+			inline = False
+		)
 		embed.set_footer(text="Urban Dictionary API")
 
 		await ctx.send(embed=embed)
@@ -208,7 +227,10 @@ class Utility(commands.Cog, name="Utility"):
 	@commands.cooldown(1, 5, commands.BucketType.user)
 	async def emoji_info(self, ctx, emoji: discord.Emoji):
 		if not emoji or emoji.guild == None:
-			embed = discord.Embed(title="Please send a valid custom emoji", colour=discord.Colour.red())
+			embed = discord.Embed(
+				title = "Please send a valid custom emoji",
+				color = discord.Colour.red()
+			)
 			await ctx.send(embed=embed)
 			return
 
@@ -226,22 +248,57 @@ class Utility(commands.Cog, name="Utility"):
 		id_emoji = response_emoji.id
 	
 		embed = discord.Embed(title="Custom emoji info", colour=discord.Colour.blue())
-		embed.add_field(name="`📜` Name", value=f"`{name}`", inline=True)
-		embed.add_field(name="`🪪` Id", value=f"`{id_emoji}`", inline=True)
+		embed.add_field(
+			name = "`📜` Name",
+			value=f"`{name}`",
+			inline=True
+		)
+		embed.add_field(
+			name = "`🪪` Id",
+			value = f"`{id_emoji}`",
+			inline=True
+		)
 		
 		embed.add_field(name="", value=f"", inline=False)
 
-		embed.add_field(name="`📄` Guild name", value=f"`{response_emoji.guild.name}`", inline=True)
-		
-		embed.add_field(name="`👤` Author", value=f"`{response_emoji.user.name}`", inline=True)
+		embed.add_field(
+			name = "`📄` Guild name",
+			value = f"`{response_emoji.guild.name}`",
+			inline = True
+		)
+		embed.add_field(
+			name = "`👤` Author",
+			value = f"`{response_emoji.user.name}`",
+			inline = True
+		)
 
-		embed.add_field(name="`📆` Time Created", value=f"`{creation_time}`", inline=False)
+		embed.add_field(
+			name = "`📆` Time Created",
+			value = f"`{creation_time}`",
+			inline = False
+		)
 	
-		embed.add_field(name="`📚` Animated", value=f"`{is_animated}`", inline=True)
-		embed.add_field(name="`🗝️` Managed", value=f"`{is_managed}`", inline=True)
-		embed.add_field(name="`🧱` Requires colons", value=f"`{requires_colons}`", inline=True)
+		embed.add_field(
+			name = "`📚` Animated",
+			value = f"`{is_animated}`",
+			inline = True
+		)
+		embed.add_field(
+			name = "`🗝️` Managed",
+			value = f"`{is_managed}`",
+			inline = True
+		)
+		embed.add_field(
+			name = "`🧱` Requires colons",
+			value = f"`{requires_colons}`",
+			inline = True
+		)
 	
-		embed.add_field(name="`👤` Usable by", value=f"`{can_use_emoji}`", inline=False)
+		embed.add_field(
+			name = "`👤` Usable by",
+			value = f"`{can_use_emoji}`",
+			inline = False
+		)
 	
 		embed.set_thumbnail(url=response_emoji.url)
 		await ctx.send(embed=embed)

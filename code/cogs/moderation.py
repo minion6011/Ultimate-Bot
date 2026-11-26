@@ -3,6 +3,7 @@ from discord import app_commands
 from discord.ext import commands
 
 import datetime
+
 from config import Config as config
 
 class Moderation(commands.Cog, name="Moderation"):
@@ -24,12 +25,18 @@ class Moderation(commands.Cog, name="Moderation"):
         if amount > 0 and amount < max:
             await ctx.channel.purge(limit=amount)
 
-            embed = discord.Embed(title=f"{amount} messages deleted", color=discord.Color.red())
+            embed = discord.Embed(
+                title = f"{amount} messages deleted",
+                color = discord.Color.red()
+            )
             embed.set_image(url="https://www.19fortyfive.com/wp-content/uploads/2021/10/Nuclear-Weapons-Test.jpg")
             
             await ctx.send(embed=embed, delete_after=config.WDT)
         else:
-            embed = discord.Embed(title=f"Unable to delete messages, the supported range is `0-{max}`", color=discord.Color.red())
+            embed = discord.Embed(
+                title = f"Unable to delete messages, the supported range is `0-{max}`",
+                color=discord.Color.red()
+            )
 
             await ctx.send(embed=embed, delete_after=config.EDT)
 
@@ -43,13 +50,19 @@ class Moderation(commands.Cog, name="Moderation"):
     @commands.has_permissions(kick_members=True)
     async def kick(self, ctx, member : discord.Member, *, reason = None):
         if member == None:
-            embed = discord.Embed(title="Please enter a valid member", color=discord.Color.red())
+            embed = discord.Embed(
+                title = "Please enter a valid member",
+                color = discord.Color.red()
+            )
             await ctx.send(embed=embed, delete_after=config.EDT)
             return
         
         await member.kick(reason=reason)
 
-        embed = discord.Embed(title="The member was kicked", color=discord.Color.red())
+        embed = discord.Embed(
+            title = "The member was kicked",
+            color = discord.Color.red()
+        )
         if (reason != None):
             embed.description=f"**Reason:** `{reason}`"
 
@@ -65,7 +78,10 @@ class Moderation(commands.Cog, name="Moderation"):
     @commands.has_permissions(ban_members=True)
     async def ban(self, ctx, member : discord.Member, *, reason = None):
         if member == None:
-            embed = discord.Embed(title="Please enter a valid member", color=discord.Color.red())
+            embed = discord.Embed(
+                title = "Please enter a valid member",
+                color = discord.Color.red()
+            )
             await ctx.send(embed=embed)
             return
 
@@ -85,13 +101,19 @@ class Moderation(commands.Cog, name="Moderation"):
     @commands.has_permissions(ban_members=True)
     async def unban(self, ctx, user: discord.User):
         if user == None:
-            embed = discord.Embed(title="Please enter a valid user", color=discord.Color.red())
+            embed = discord.Embed(
+                title = "Please enter a valid user",
+                color = discord.Color.red()
+            )
 
             await ctx.send(embed=embed)
         else:
             await ctx.guild.unban(user)
 
-            embed = discord.Embed(title=f"`{user.name}` has been unbanned", color=discord.Color.red())
+            embed = discord.Embed(
+                title = f"`{user.name}` has been unbanned",
+                color = discord.Color.red()
+            )
             
             await ctx.send(embed=embed)
     
@@ -107,7 +129,11 @@ class Moderation(commands.Cog, name="Moderation"):
     async def slowmode(self, ctx, seconds: int):
         await ctx.channel.edit(slowmode_delay=seconds)
 
-        embed = discord.Embed(title="Slowmode", description=f"A slowmode of `{seconds}`s was set for this channel", colour=discord.Colour.yellow())
+        embed = discord.Embed(
+            title = "Slowmode",
+            description = f"A slowmode of `{seconds}`s was set for this channel",
+            colour=discord.Colour.yellow()
+        )
         await ctx.send(embed=embed, delete_after=config.WDT)
 
 
@@ -120,7 +146,11 @@ class Moderation(commands.Cog, name="Moderation"):
         duration = datetime.timedelta(seconds=seconds, minutes=minutes, hours= hours, days=days)
         await member.timeout(duration, reason=reason)
 
-        embed = discord.Embed(title="Timeout", description=f"{member.mention} was timeouted until for {duration}", colour=discord.Colour.red())
+        embed = discord.Embed(
+            title="Timeout",
+            description=f"{member.mention} was timeouted until for {duration}",
+            colour=discord.Colour.red()
+        )
 
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
