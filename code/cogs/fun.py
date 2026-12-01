@@ -3,7 +3,14 @@ from discord.ext import commands
 
 import random
 
-class Fun(commands.Cog, name="Fun"):
+class Fun(commands.Cog,
+        name="Fun",
+        description = "Commands used for recreational purposes",
+        group_extras = {
+            "emoji": "🎉",
+            "color": discord.Color.purple()
+        }
+    ):
     def __init__(self, client: commands.Bot) -> None:
         self.client = client
 

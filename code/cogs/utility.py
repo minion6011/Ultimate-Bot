@@ -3,12 +3,155 @@ from discord import app_commands
 from discord.ext import commands
 
 import datetime, psutil, requests
+from deep_translator import GoogleTranslator, MyMemoryTranslator
 
 from config import Config as config
 
-class Utility(commands.Cog, name="Utility"):
+class Utility(commands.Cog,
+		name="Utility",
+        description = "General utility and server info commands.",
+        group_extras = {
+            "emoji": "📊",
+			"color": discord.Color.blurple()
+        }
+	):
 	def __init__(self, client: commands.Bot) -> None:
 		self.client = client
+	
+	async def cog_load(self) -> None:
+		self.userinfo_ctx = app_commands.ContextMenu(
+			name='Get User Info',
+			callback=self.userinfo_ctxm,
+		)
+		self.client.tree.add_command(self.userinfo_ctx)
+	
+		self.traslate_ctx = app_commands.ContextMenu(
+			name='Traslate message',
+			callback=self.traslate_ctxm,
+		)
+		self.client.tree.add_command(self.traslate_ctx)
+
+	async def cog_unload(self) -> None:
+		self.client.tree.remove_command(self.userinfo_ctx.name, type=self.userinfo_ctx.type)
+
+	@app_commands.guild_only()
+	async def userinfo_ctxm(self, interaction: discord.Interaction, message: discord.Message):
+		if isinstance(message.author, discord.User):
+			raise app_commands.errors.NoPrivateMessage()
+		
+		embed = self.getUserInfo(message.author)
+		
+		await interaction.response.send_message(embed=embed, ephemeral=True)
+	
+	async def traslate_ctxm(self, interaction: discord.Interaction, message: discord.Message):
+		await interaction.response.send_message(view=Utility.LanguageDropdownView(message.content), ephemeral=True)
+	
+	
+	def getUserInfo(self, member: discord.Member) -> discord.Embed:
+		voice_state = None if not member.voice else member.voice.channel
+		role = member.top_role.name
+		acc_created = member.created_at.__format__('Date: %A, %d. %B %Y Time: %H:%M:%S')
+		server_join = member.joined_at.__format__('Date: %A, %d. %B %Y Time: %H:%M:%S')
+		if role == "@everyone":
+			role = None
+		embed = discord.Embed(
+			title = f"**User Info**",
+			color = discord.Colour.blue()
+		)
+		embed.add_field(
+			name = '`👤` Displayed Server Name',
+			value = member.mention,
+			inline = True
+		)
+		embed.add_field(
+			name = '`👤` User Name',
+			value = f"`{member.name}`",
+			inline = True
+		)
+		embed.add_field(
+			name = '`🪪` User ID',
+			value = f"`{member.id}`",
+			inline = False
+		)
+		embed.add_field(
+			name = '`✅` Robot?',
+			value = f"`{member.bot}`",
+			inline = True
+		)
+		embed.add_field(
+			name = '`🔊` Is in voice',
+			value = f"**In:** `{voice_state}`",
+			inline = True
+		)
+		embed.add_field(
+			name = '`👑` Highest Role',
+			value = f"`{role}`",
+			inline = True
+		)
+		embed.add_field(
+			name = '`📆` Account Created',
+			value = f"`{acc_created}`",
+			inline = False
+		)
+		embed.add_field(
+			name = '`📆` Join Server Date',
+			value = f"`{server_join}`",
+			inline = False
+		)
+		embed.set_thumbnail(url=member.avatar)
+		return embed
+
+
+	class LanguageDropdownView(discord.ui.View):
+		def __init__(self, text: str):
+			super().__init__()
+			self.add_item(Utility.LanguageDropdown(text))
+			
+	class LanguageDropdown(discord.ui.Select):
+		def __init__(self, text: str):
+			self.text = text
+			options = [
+					discord.SelectOption(label='Italiano', emoji="🇮🇹", value="italian"),
+					discord.SelectOption(label='English', emoji="🇬🇧", value="english"),
+					discord.SelectOption(label='Español', emoji="🇪🇸", value="spanish"),
+					discord.SelectOption(label='Русский', emoji="🇷🇺", value="russian"),
+					discord.SelectOption(label='简体中文', emoji="🇨🇳", value="chinese simplified")
+				]
+			
+			super().__init__(placeholder='Select language...', min_values=1, max_values=1, options=options)
+
+		async def callback(self, interaction: discord.Interaction):
+			text = self.text
+			lang = self.values[0]
+			if len(text) > 1900:
+				embed = discord.Embed(title="The text max lenght is 1900 characters", color=discord.Color.red())
+				await interaction.response.edit_message(embed=embed, view=None)
+				return
+			
+			source = ""
+			try: # Will fail most of the time
+				# Note: consider removing
+				source = "auto"
+				res = GoogleTranslator(source=source, target=lang).translate(text)
+			except Exception:
+				source = "english"
+				res = MyMemoryTranslator(source=source, target=lang).translate(text)
+			await interaction.response.defer(thinking=False)
+			await interaction.edit_original_response(content=f"> {source.capitalize()} **=>** {lang.capitalize()}\n```{res}```", view=None)
+
+
+	@commands.command(
+		name="userinfo",
+		description="Send a user infos",
+		usage="<@member>"
+	)
+	@commands.guild_only()
+	@commands.cooldown(1, 5, commands.BucketType.user)
+	async def userinfo(self, ctx, member: discord.Member):
+		embed = self.getUserInfo(member)
+
+		await ctx.send(embed=embed)
+
 
 	@commands.command(
 		name="infobot",
@@ -113,68 +256,6 @@ class Utility(commands.Cog, name="Utility"):
 
 
 	@commands.command(
-		name="userinfo",
-		description="Send a user infos",
-		usage="<@member>"
-	)
-	@commands.guild_only()
-	@commands.cooldown(1, 5, commands.BucketType.user)
-	async def userinfo(self, ctx, member: discord.Member):
-		voice_state = None if not member.voice else member.voice.channel
-		role = member.top_role.name
-		acc_created = member.created_at.__format__('Date: %A, %d. %B %Y Time: %H:%M:%S')
-		server_join = member.joined_at.__format__('Date: %A, %d. %B %Y Time: %H:%M:%S')
-		if role == "@everyone":
-			role = None
-		embed = discord.Embed(
-			title = f"**User Info**",
-			color = discord.Colour.blue()
-		)
-		embed.add_field(
-			name = '`👤` Displayed Server Name',
-			value = member.mention,
-			inline = True
-		)
-		embed.add_field(
-			name = '`👤` User Name',
-			value = f"`{member.name}`",
-			inline = True
-		)
-		embed.add_field(
-			name = '`🪪` User ID',
-			value = f"`{member.id}`",
-			inline = False
-		)
-		embed.add_field(
-			name = '`✅` Robot?',
-			value = f"`{member.bot}`",
-			inline = True
-		)
-		embed.add_field(
-			name = '`🔊` Is in voice',
-			value = f"**In:** `{voice_state}`",
-			inline = True
-		)
-		embed.add_field(
-			name = '`👑` Highest Role',
-			value = f"`{role}`",
-			inline = True
-		)
-		embed.add_field(
-			name = '`📆` Account Created',
-			value = f"`{acc_created}`",
-			inline = False
-		)
-		embed.add_field(
-			name = '`📆` Join Server Date',
-			value = f"`{server_join}`",
-			inline = False
-		)
-		embed.set_thumbnail(url=member.avatar)
-		await ctx.send(embed=embed)
-
-
-	@commands.command(
 		name="dictionary",
 		description="Tells you the meaning of a word",
 		usage="<term>"
@@ -185,7 +266,7 @@ class Utility(commands.Cog, name="Utility"):
 		url = f"https://api.urbandictionary.com/v0/define?term={term}"
 		response = requests.get(url).json()
 		if not "list" in response:
-			raise Exception("Unable to complete the request")
+			raise commands.errors.CheckFailure("Unable to complete the request")
 		
 		if not response["list"]:
 			embed = discord.Embed(
@@ -237,7 +318,7 @@ class Utility(commands.Cog, name="Utility"):
 		response_emoji = await emoji.guild.fetch_emoji(emoji.id)
 		
 		if response_emoji.user == None or response_emoji.guild == None:
-			raise Exception("Invalid user or guild")
+			raise commands.errors.CheckFailure("Invalid user or guild")
 		
 		is_managed = "Yes" if response_emoji.managed else "No" 
 		is_animated = "Yes" if response_emoji.animated else "No"

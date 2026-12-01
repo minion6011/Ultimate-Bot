@@ -2,7 +2,14 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-class Template(commands.Cog, name="Template"):
+class Template(commands.Cog,
+        name="Template",
+        description="Template cog",
+        group_extras = {
+            "emoji": "🔰",
+            "color": discord.Color.green()
+        }
+    ):
     def __init__(self, client: commands.Bot) -> None:
         self.client = client
     

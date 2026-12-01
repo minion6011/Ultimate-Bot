@@ -6,9 +6,38 @@ import datetime
 
 from config import Config as config
 
-class Moderation(commands.Cog, name="Moderation"):
+class Moderation(commands.Cog,
+        name = "Moderation",
+        description = "Commands used for moderating the server or its members",
+        group_extras = {
+            "emoji": "🛡️",
+            "color": discord.Color.dark_blue()
+        }
+    ):
     def __init__(self, client: commands.Bot) -> None:
         self.client = client
+
+    async def cog_load(self) -> None:
+        self.ban_ctx = app_commands.ContextMenu(
+            name='Ban User',
+            callback=self.ban_ctxm,
+        )
+        self.client.tree.add_command(self.ban_ctx)
+    
+    async def cog_unload(self) -> None:
+        self.client.tree.remove_command(self.ban_ctx.name, type=self.ban_ctx.type)
+    
+    @app_commands.checks.has_permissions(ban_members=True)
+    @app_commands.guild_only()
+    async def ban_ctxm(self, interaction: discord.Interaction, message: discord.Message):
+        if not interaction.guild:
+            raise app_commands.errors.NoPrivateMessage()
+
+        await interaction.guild.ban(message.author)
+    
+        embed = discord.Embed(title="The user has been banned!", color=discord.Color.red())
+        
+        await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
     @commands.command(
@@ -142,7 +171,7 @@ class Moderation(commands.Cog, name="Moderation"):
         description='Timeouts a user for a specific time'
     )
     @app_commands.checks.has_permissions(moderate_members=True)
-    async def timeout(self, interaction: discord.Interaction, member: discord.Member, seconds: int = 0, minutes: int = 0, hours: int = 0, days: int = 0, reason: str = None): # type: ignore
+    async def timeout(self, interaction: discord.Interaction, member: discord.Member, seconds: int = 0, minutes: int = 0, hours: int = 0, days: int = 0, reason: str | None = None):
         duration = datetime.timedelta(seconds=seconds, minutes=minutes, hours= hours, days=days)
         await member.timeout(duration, reason=reason)
 
@@ -153,6 +182,7 @@ class Moderation(commands.Cog, name="Moderation"):
         )
 
         await interaction.response.send_message(embed=embed, ephemeral=True)
+
 
 async def setup(client: commands.Bot) -> None:
     await client.add_cog(Moderation(client))

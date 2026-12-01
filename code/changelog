@@ -14,6 +14,7 @@
 
 + Edited
   + custom_emoji_info -> emoji_info
+  + /ticketsetup -> /ticket
 
 + Added:
   + /timeout
@@ -22,6 +23,14 @@
   - ?delchannel
   - ?lockdown / ?unlock
   - ?mute / ?unmute
+
   - ?traslate
   - ?generate_image
   - ?meme
+
+  - Automod System:
+    - /automod_create
+    - /automod_delete
+
+  - Context Menu:
+    - Get message ID

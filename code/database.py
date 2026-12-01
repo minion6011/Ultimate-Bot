@@ -18,8 +18,8 @@ class Database:
 
 
         @classmethod
-        def _lazyCheck(self) -> None:
-            if self._lazyChecked: # One check x runtime
+        def _lazyCheck(cls) -> None:
+            if cls._lazyChecked: # One check x runtime
                 return
             
             with open(Database.database_ticket, 'r') as f:
@@ -33,9 +33,10 @@ class Database:
             with open(Database.database_ticket, 'w') as f:
                 json.dump(data, f)
 
-            self._lazyChecked = True
+            cls._lazyChecked = True
         
 
+        @staticmethod
         def removeChannel(id: int) -> bool:
             """
             Removes a ticket channel from the DB.
@@ -57,6 +58,7 @@ class Database:
             return True
 
 
+        @staticmethod
         def registerChannel(id: int) -> bool:
             """
             Registers a ticket channel in the DB.
@@ -77,7 +79,9 @@ class Database:
                 json.dump(data, f)
 
             return True
-        
+
+
+        @staticmethod
         def checkChannel(id: int) -> bool:
             """
             Checks if a channel is in the DB
@@ -91,8 +95,9 @@ class Database:
             channels = data["channels"]
 
             return id in channels
-        
 
+
+        @staticmethod
         def nextTicketNumber() -> int:
             """
             Returns the new ticket number, and increments the number in the DB

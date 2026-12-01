@@ -7,7 +7,14 @@ import asyncio, json
 from config import Config as config
 from database import Database
 
-class Ticket(commands.Cog, name="Ticket"):
+class Ticket(commands.Cog,
+        name="Ticket",
+        description = "Commands used to set up/remove a ticket system",
+        group_extras = {
+            "emoji": "🎫",
+            "color": discord.Color.gold()
+        }
+    ):
     def __init__(self, client: commands.Bot) -> None:
         self.client = client
 
@@ -37,6 +44,17 @@ class Ticket(commands.Cog, name="Ticket"):
             max_length = 50
         )
         async def on_submit(self, interaction: discord.Interaction):
+            if not isinstance(interaction.channel, discord.TextChannel):
+                raise app_commands.errors.CheckFailure("This action only works in text channels.")
+
+            title = self.children[0]
+            description = self.children[1]
+            text = self.children[2]
+
+            if not isinstance(title, discord.TextInput) or not isinstance(description, discord.TextInput) or not isinstance(text, discord.TextInput):
+                raise app_commands.errors.CheckFailure("Invalid UI Input")
+                
+
             response = Database.Ticket.registerChannel(interaction.channel.id)
 
             if not response:
@@ -51,21 +69,21 @@ class Ticket(commands.Cog, name="Ticket"):
 
             embed = discord.Embed(
                 title = 'The ticket system has been set up',
-                color=discord.Color.green()
+                color = discord.Color.green()
             )
 
             await interaction.response.send_message(embed=embed, ephemeral=True)
 
             embed = discord.Embed(
-                title = self.children[0].value,
-                description = self.children[1].value,
+                title = title.value,
+                description = description.value,
                 color = discord.Color.green()
             )
 
             view = discord.ui.View(timeout=None)
             view.add_item(
                 Ticket.OpenTicketBtn(
-                    str(self.children[2].value)
+                    str(text.value)
                 )
             )
 
@@ -79,28 +97,39 @@ class Ticket(commands.Cog, name="Ticket"):
     class OpenTicketBtn(discord.ui.Button):
         def __init__(self, label):
             super().__init__(
-                label=label,
-                emoji="✉️",
-                style=discord.ButtonStyle.green,
-                custom_id="persistant_button:ticket_open"
+                label = label,
+                emoji = "✉️",
+                style = discord.ButtonStyle.green,
+                custom_id = "persistant_button:ticket_open"
             )
 
         async def callback(self, interaction: discord.Interaction): # Warning may need to send the response message earlier
+            if not isinstance(interaction.channel, discord.TextChannel):
+                raise app_commands.errors.CheckFailure("This action only works in text channels.")
+
+            if interaction.guild is None:
+                raise app_commands.NoPrivateMessage()
+
+            if not isinstance(interaction.user, discord.Member):
+                raise app_commands.NoPrivateMessage()
+            
             check = Database.Ticket.checkChannel(interaction.channel.id)
             if not check:
                 embed = discord.Embed(
-                    title='This channel has not been set to initiate tickets',
-                    color=discord.Color.red()
+                    title = 'This channel has not been set to initiate tickets',
+                    color = discord.Color.red()
                 )
 
                 await interaction.response.send_message(embed=embed, ephemeral=True)
                 return
+            
+            tN = Database.Ticket.nextTicketNumber()
 
-            ticketName = f'ticket-{Database.Ticket.nextTicketNumber()}'
+            ticketName = f'ticket-{tN}'
             ticketChannel = await interaction.guild.create_text_channel(name=ticketName)
 
             await ticketChannel.set_permissions(
-                target=interaction.guild.get_role(interaction.guild.id),
+                target=interaction.guild.default_role,
                 send_messages=False, read_messages=False
             )
             await ticketChannel.set_permissions(
@@ -114,10 +143,18 @@ class Ticket(commands.Cog, name="Ticket"):
                         attach_files=True, send_messages=True, read_messages=True, read_message_history=True, add_reactions=True
                     )
 
-            embed = discord.Embed(title=f'**`{interaction.user.name}` - Ticket**', color=discord.Color.blue())
+            embed = discord.Embed(
+                title = f'`{interaction.user.name}` - Ticket n.`{tN}`',
+                color = discord.Color.blue()
+            )
+            
             await ticketChannel.send(embed=embed, view=Ticket.CloseTicketBtn())
             
-            embed = discord.Embed(title='The ticket was opened', color=discord.Color.green())
+            embed = discord.Embed(
+                title = 'The ticket was opened.',
+                color = discord.Color.green()
+            )
+
             await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
@@ -127,26 +164,26 @@ class Ticket(commands.Cog, name="Ticket"):
 
         @discord.ui.button(label='Close Ticket', emoji="🔒", style=discord.ButtonStyle.red, custom_id='persistant_button:ticket_close')
         async def close_ticket(self, interaction: discord.Interaction, button: discord.ui.Button):
+            if not isinstance(interaction.user, discord.Member):
+                raise app_commands.errors.NoPrivateMessage()
+            
+            if not isinstance(interaction.channel, discord.TextChannel):
+                raise app_commands.errors.CheckFailure("This action only works in text channels.")
+
             if not interaction.user.guild_permissions.moderate_members:
-                embed = discord.Embed(
-                    title = 'You need the permission to use this command `moderate members`',
-                    color=discord.Color.red()
-                )
+                raise app_commands.errors.MissingPermissions(missing_permissions=["moderate members"])
 
-                await interaction.response.send_message(embed=embed, ephemeral=True)    
-                return
-            
-            if not 'ticket-' in interaction.channel.name:
-                embed = discord.Embed(
-                    title = 'This channel is not a ticket',
-                    color=discord.Color.red()
-                )
+            if not 'ticket-' in str(interaction.channel.name):
+                raise app_commands.errors.CheckFailure("This channel is not a ticket.")
 
-                await interaction.response.send_message(embed=embed, ephemeral=True)
-                return
             
-            embed = discord.Embed(title='The ticket will be closed in 5 seconds', color=discord.Color.dark_blue())
+            embed = discord.Embed(
+                title = 'The ticket will be closed in `5` seconds...',
+                color = discord.Color.dark_blue()
+            )
+
             await interaction.response.send_message(embed=embed, ephemeral=True)
+
             await asyncio.sleep(5)
             await interaction.channel.delete()
 
@@ -158,10 +195,14 @@ class Ticket(commands.Cog, name="Ticket"):
 
         @discord.ui.button(label="Add", emoji="➕", style=discord.ButtonStyle.green)
         async def Ticket_add(self, interaction: discord.Interaction, button: discord.ui.Button):
+            if not isinstance(interaction.channel, discord.TextChannel):
+                raise app_commands.errors.CheckFailure("This action only works in text channels.")
+
             response = Database.Ticket.checkChannel(interaction.channel.id)
+
             if response:
                 embed = discord.Embed(
-                    title = 'The ticket system has already been set up in this channel', 
+                    title = 'The ticket system has already been set up in this channel.', 
                     color = discord.Color.red()
                 )
 
@@ -173,44 +214,56 @@ class Ticket(commands.Cog, name="Ticket"):
 
         @discord.ui.button(label="Remove",emoji="➖", style=discord.ButtonStyle.red)
         async def Ticket_remove(self, interaction: discord.Interaction, button: discord.ui.Button):
+            if not isinstance(interaction.channel, discord.TextChannel):
+                raise app_commands.errors.CheckFailure("This action only works in text channels.")
+
             response = Database.Ticket.removeChannel(interaction.channel.id)
 
             if not response:
                 embed = discord.Embed(
-                    title='The ticket system has not been set up in this channel',
-                    color=discord.Color.red()
+                    title = 'The ticket system has not been set up in this channel.',
+                    color = discord.Color.red()
                 )
 
                 await interaction.response.send_message(embed=embed, ephemeral=True)
                 return
 
-            embed = discord.Embed(title=f'The ticket system as been removed', color=discord.Color.red())
+            embed = discord.Embed(
+                title = 'The ticket system as been removed.',
+                color=discord.Color.red()
+            )
             
             await interaction.response.send_message(embed=embed, ephemeral=True)
 
             def check(msg):
                 return msg.author == interaction.client.user
+
+            if not isinstance(interaction.channel, discord.TextChannel):
+                raise app_commands.errors.CheckFailure("This action only works in text channels.")
+
             await interaction.channel.purge(limit=20, check=check)
             
 
     @app_commands.command(
-        name="ticketsetup",
+        name="ticket",
         description = "Set up the ticket system on the server"
     )
     @app_commands.checks.has_permissions(moderate_members=True)
-    async def ticketsetup(self, interaction: discord.Interaction):
+    @app_commands.guild_only()
+    async def ticket(self, interaction: discord.Interaction):
         embed = discord.Embed(
-            title = "Ticket System Setup",
-            color = discord.Color.blue()
+            title = "`🎫` Ticket System Setup",
+            description = "Select the option you want to execute:",
+            color = discord.Color.yellow()
         )
         embed.add_field(
-            name = "Press the green button to add the ticket system to this channel",
-            value = "🟢",
+            name = "`🟢` Add Ticket System",
+            value = "Press the **green button** to add the ticket system to this channel.",
             inline = True
         )
         embed.add_field(
-            name="\nPress the red button to remove the ticket system from this channel", 
-            value="🔴",
+            name="`🔴` Remove Ticket System", 
+            value="Press the **red button** to remove the ticket system from this channel.",
             inline=True
         )
 
