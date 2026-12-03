@@ -1,13 +1,13 @@
 # main.py
-from discord.ext import commands
+from discord.ext import commands, tasks
 from discord import app_commands
 import discord
 
+import asyncio
 from config import Config as config
 
+
 EXTENSIONS = config.EXTENSIONS
-
-
 
 
 INTENTS = discord.Intents.default()
@@ -18,13 +18,26 @@ client = commands.Bot(
 	command_prefix="-?"
 )
 
+
 @client.command()
 async def sync(ctx):
 	fmt = await client.tree.sync()
 	await ctx.send(f"Synced {len(fmt)} commands.")
 
+
+@tasks.loop(seconds=60)
+async def change_status():
+	await client.change_presence(
+		status = discord.Status.online,
+		activity = discord.Activity(
+			type = discord.ActivityType.watching,
+			name = f"{len(client.guilds)} Servers"
+		)
+	)
+
+
 @client.event
-async def setup_hook():
+async def setup_hook() -> None:
 	for extension in EXTENSIONS:
 		try:
 			await client.load_extension(extension)
@@ -39,6 +52,7 @@ async def setup_hook():
 )
 async def help(interaction: discord.Interaction):
 	await interaction.response.send_message(view=HelpDropdownView(), ephemeral=True)
+
 
 class HelpDropdownView(discord.ui.View):
 	def __init__(self):

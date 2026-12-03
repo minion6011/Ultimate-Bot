@@ -1,2 +1,5 @@
 code/config.py
 __pycache__/
+code/ffmpeg.exe
+code/ffplay.exe
+code/ffprobe.exe

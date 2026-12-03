@@ -36,6 +36,7 @@ class Template(commands.Cog,
         name='template',
         description='Template desc'
     )
+    @app_commands.guild_only()
     #@app_commands.checks.has_permissions(administrator=True)
     async def template_slash(self, interaction: discord.Interaction):
         #do stuff...

@@ -1,5 +1,5 @@
 from config import Config
-import json
+import json, discord
 
 
 class Database:
@@ -34,7 +34,13 @@ class Database:
                 json.dump(data, f)
 
             cls._lazyChecked = True
-        
+
+
+        @staticmethod
+        def removeServer(server: discord.Guild):
+            for channel in server.text_channels:
+                Database.Ticket.removeChannel(channel.id)
+                
 
         @staticmethod
         def removeChannel(id: int) -> bool:

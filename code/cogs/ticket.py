@@ -23,6 +23,18 @@ class Ticket(commands.Cog,
         self.client.add_view(self.CloseTicketBtn())
 
 
+    @commands.Cog.listener()
+    async def on_guild_remove(self, guild):
+        Database.Ticket.removeServer(guild)
+
+
+    @commands.Cog.listener()
+    async def on_guild_channel_delete(self, channel: discord.abc.GuildChannel):
+        if not isinstance(channel, discord.TextChannel): # Not necessary
+            return
+        Database.Ticket.removeChannel(channel.id)
+
+
     class TicketModal(ui.Modal, title='Ticket Setup'):
         a = ui.TextInput(
             label = 'Message Title',
