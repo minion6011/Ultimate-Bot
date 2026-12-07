@@ -2,14 +2,14 @@ import discord
 from discord.ext import commands, tasks
 from discord.ext.commands import has_permissions, CheckFailure, NoPrivateMessage
 from discord.utils import get
-import random #random exractor - captcha-image-text - giveaway bot
+import random #random exractor - captcha-image-text
 from random import choice #random exractor
-import asyncio #time - music-bot #giveaway
+import asyncio #time - music-bot
 import os #botinfo - music-bot
 import aiohttp #https
 import requests #https
 from requests import get #https
-import json #htpps #giveaway
+import json #htpps
 import psutil, datetime #system-info
  #traduttore
 import pytubefix #music-bot
@@ -26,8 +26,6 @@ from discord import ui #discord-ui
 from discord import app_commands #discord-slash - discord-ui
 import typing #suggestion
 import string #suggestion
-import time #errorlog #giveaway bot
-import datetime as dtm #giveaway Bot
 from datetime import datetime as dt #giveaway Bot
 
 
@@ -82,18 +80,6 @@ class PersistentViewBot(commands.Bot):
 		# - Suggestion Button
 		self.add_view(Suggestion_Button())
 
-		# - Giveaway System
-		#database
-		with open(giveaway_database, 'r') as f:
-			c_dati = json.load(f)
-		if not "dati" in str(c_dati):
-			c_dati["dati"] = []
-			with open(giveaway_database, 'w') as f:
-				json.dump(c_dati, f)
-		#view
-		self.add_view(Partecipate_Giveaway_Button())
-		#task loop
-		giveaway_check.start()
 
 client = PersistentViewBot() 
 
@@ -1052,226 +1038,6 @@ class BugModal(ui.Modal, title='Report Bug'):
 
 
 #------------Slash------------#
-
-
-#----Giveaway---start
-
-
-@client.tree.command(name="giveaway", description = "Make a giveaway") #slash command
-@app_commands.describe(prize='The prize that you wanna give in giveaway',year="The year in which the giveaway must take place",month="The month in which the giveaway must take place",day="The day in which the giveaway must take place",hour="The hour in which the giveaway must take place",minute="The minute in which the giveaway must take place")
-async def giveaway(interaction: discord.Interaction, prize:str, year:int, month:int, day:int, hour:int, minute:int):
-	if interaction.user.guild_permissions.administrator:
-		if month > 12 or month <= 0:
-			embed = discord.Embed(title="Error: Invalid time format", color=discord.Color.red())
-			await interaction.response.send_message(embed=embed,ephemeral=True)
-			return
-		if month == 1 and day > 31 or month == 2 and day > 28 or month == 3 and day > 31 or month == 4 and day > 30 or month == 5 and day > 31 or month == 6 and day > 30 or month == 7 and day > 31 or month == 8 and day > 31 or month == 9 and day > 30 or month == 10 and day > 31 or month == 11 and day > 30 or month == 12 and day > 31:
-			embed = discord.Embed(title="Error: Invalid time format", color=discord.Color.red())
-			await interaction.response.send_message(embed=embed,ephemeral=True)
-			return
-		if hour > 24 or hour <= 0:
-			embed = discord.Embed(title="Error: Invalid time format", color=discord.Color.red())
-			await interaction.response.send_message(embed=embed,ephemeral=True)
-			return
-		if minute > 60 or minute <= 0:
-			embed = discord.Embed(title="Error: Invalid time format", color=discord.Color.red())
-			await interaction.response.send_message(embed=embed,ephemeral=True)
-			return
-		# - Timestamp
-		dnow = dt.now()
-		dtime = dt(year, month, day, hour, minute)
-		n_stamp = dnow.timestamp()
-		t_stamp = dtime.timestamp()
-		tms = int(t_stamp)
-		if int(t_stamp) < int(n_stamp): #ckeck if the time is passed
-			embed = discord.Embed(title="Error: This time has already passed", color=discord.Color.red())
-			await interaction.response.send_message(embed=embed,ephemeral=True)
-			return
-		# -- Normal Code
-		start_embed = discord.Embed(title=f":tada: Giveaway starts at: <t:{int(t_stamp)}:R> :tada:\nThe prize is `{prize}` :moneybag:", color=0xe91e63)
-		message = await interaction.channel.send(embed=start_embed,view=Partecipate_Giveaway_Button())
-		# - Message
-		embed = discord.Embed(title="The giveaway has been set", color=discord.Color.green())
-		await interaction.response.send_message(embed=embed,ephemeral=True)
-		# - Data
-		#s_id = str(interaction.guild.id)
-		ch_id = str(interaction.channel.id)
-		m_id = str(message.id)
-		# - Database
-		with open(giveaway_database, 'r') as f:
-			c_dati = json.load(f)
-		dati = {
-			"ch_id":f"{ch_id}",
-			"m_id":f"{m_id}",
-			"prize":f"{prize}",
-			"tms":f"{tms}",
-			"people":[]
-			}				
-		c_dati["dati"].append(dati)
-		with open(giveaway_database, 'w') as f:
-			json.dump(c_dati, f)
-		# - Timestamp minimum check
-		position = c_dati["dati"].index(dati)
-		i_pos = int(position)
-		time_tms = converter_timestamp_giveaway(tms)
-		if time_tms < 5:
-			await time_giveaway(time_tms*60, i_pos, client, giveaway_database)
-
-	else:
-		embed = discord.Embed(title="Error: You need the permission to use this command", color=discord.Color.red())
-		await interaction.response.send_message(embed=embed, ephemeral=True)
-
-
-
-
-
-
-class Exit_Giveaway_Button(discord.ui.View):
-	def __init__(self,i_pos):
-		self.i_pos = i_pos
-		super().__init__(timeout=None)
-
-	@discord.ui.button(label="Exit", emoji="❌", style=discord.ButtonStyle.red, custom_id="normal_button:giveaway_leave")
-	async def giveaway_leave(self, interaction: discord.Interaction, button: discord.ui.Button):
-		try:
-			inter = str(self.i_pos)
-			with open(giveaway_database, 'r') as f:
-				c_dati = json.load(f)
-			for x in range(int(len(c_dati["dati"]))):
-				if inter in str(c_dati["dati"][x]):
-					i = int(x)
-							
-					if converter_timestamp_giveaway(c_dati["dati"][i]["tms"]) < 0:
-						embed = discord.Embed(title="❌ The giveaway has ended ❌",color=discord.Color.red())
-						await interaction.response.send_message(embed=embed,ephemeral=True)		
-						return
-					c_dati["dati"][i]["people"].remove(int(interaction.user.id))
-					with open(giveaway_database, 'w') as f:
-						json.dump(c_dati, f)
-					embed = discord.Embed(title="❌ You have been removed from the giveaway ❌",color=discord.Color.red())
-					await interaction.response.send_message(embed=embed,ephemeral=True)
-		except Exception as e:
-			if "list.remove(x): x not in list" in str(e):
-				embed = discord.Embed(title="Error: You are not a giveaway participant",color=discord.Color.red())
-				await interaction.response.send_message(embed=embed,ephemeral=True)
-			else:
-				embed = discord.Embed(title="Error: Unknown",color=discord.Color.red())
-				await interaction.response.send_message(embed=embed,ephemeral=True)
-				error_log(e,str(e),"Exit Button Giveaway")
-
-
-
-
-
-
-class Partecipate_Giveaway_Button(discord.ui.View):
-	def __init__(self):
-		super().__init__(timeout=None)
-
-	@discord.ui.button(label="Join", emoji="🎉", style=discord.ButtonStyle.blurple, custom_id="persistant_button:giveaway_join")
-	async def giveaway_join(self, interaction: discord.Interaction, button: discord.ui.Button):
-		try:
-			
-			with open(giveaway_database, 'r') as f:
-				c_dati = json.load(f)
-			for i in range(int(len(c_dati["dati"]))):
-				if str(interaction.message.id) in c_dati["dati"][i]["m_id"]:
-					if converter_timestamp_giveaway(c_dati["dati"][i]["tms"]) < 0:
-						embed = discord.Embed(title="❌ The giveaway has ended ❌",color=discord.Color.red())
-						await interaction.response.send_message(embed=embed,ephemeral=True)		
-						return
-					if not int(interaction.user.id) in c_dati["dati"][i]["people"]:
-						c_dati["dati"][i]["people"].append(int(interaction.user.id))
-						with open(giveaway_database, 'w') as f:
-							json.dump(c_dati, f)
-						embed = discord.Embed(title="🎉 You have been added to the giveaway 🎉",color=discord.Color.green())
-						await interaction.response.send_message(embed=embed,ephemeral=True)
-					elif int(interaction.user.id) in c_dati["dati"][i]["people"]:
-						inter = interaction.message.id
-						embed = discord.Embed(title="⚠️ If you want to exit the giveaway, press the exit button ⚠️",color=discord.Color.gold())
-						await interaction.response.send_message(embed=embed,view=Exit_Giveaway_Button(inter),ephemeral=True)				
-		except Exception as e:
-			embed = discord.Embed(title="Error: Unknown",color=discord.Color.red())
-			await interaction.response.send_message(embed=embed,ephemeral=True)
-			error_log(e,str(e),"Join Button Giveaway")
-
-
-@tasks.loop(minutes=5)
-async def giveaway_check():
-	with open(giveaway_database, 'r') as f:
-		c_dati = json.load(f)
-	if len(c_dati["dati"]) == 0:
-		return
-	for i in range(int(len(c_dati["dati"]))):
-		dato = c_dati["dati"][i]
-		time_tms = converter_timestamp_giveaway(dato["tms"])
-		if time_tms < 5:
-			await time_giveaway(time_tms*60, i, client, giveaway_database)
-
-
-def converter_timestamp_giveaway(t):
-	try:
-		ti = int(t)
-		dt_object = dtm.datetime.utcfromtimestamp(ti)
-		current_dt = dtm.datetime.utcnow()
-		minutes_until = (dt_object - current_dt).total_seconds() / 60
-		return minutes_until
-	except Exception as e:
-		print(e)
-		error_log(e,str(e),"converter_timestamp Giveaway")
-
-
-
-async def time_giveaway(ti, i, client, giveaway_database):
-	try:
-		i = int(i)
-		ti = float(ti)
-		await asyncio.sleep(ti)
-		with open(giveaway_database, 'r') as f:
-			c_dati = json.load(f)
-		dato = c_dati["dati"][i]
-		list_people = dato["people"]
-		ch_id = dato["ch_id"]
-		ms_id = dato["m_id"]
-		prize = dato["prize"]
-		try:
-			channel = client.get_channel(int(ch_id))
-			fetched_message = await channel.fetch_message(int(ms_id))
-		except Exception as e:
-			if "'NoneType' object has no attribute 'fetch_message'" in str(e) or "404 Not Found (error code: 10008): Unknown Message" in str(e):
-				del c_dati["dati"][i]
-				with open(giveaway_database, 'w') as f:
-					json.dump(c_dati, f)
-				print("missing message id... deleting data...")
-			else:
-				try:
-					del c_dati["dati"][i]
-					with open(giveaway_database, 'w') as f:
-						json.dump(c_dati, f)
-				except:
-					pass
-				error_log(e,str(e),"time giveaway function - 1")
-		if len(list_people) == 0:
-			embed = discord.Embed(title="🎉 Giveaway Finished 🎉",description="❌ No one participated in the giveaway ❌",color=0xe91e63)
-			embed.add_field(name="Prize", value=f"💰 **`{prize}`** 💰")
-			await fetched_message.edit(embed=embed,view=None)
-			del c_dati["dati"][i]
-			with open(giveaway_database, 'w') as f:
-				json.dump(c_dati, f)
-			return
-		winner_id = random.choice(list_people)
-		embed = discord.Embed(title="🎉 Giveaway Finished 🎉",color=0xe91e63)
-		embed.add_field(name="Winner user:", value=f"🎁 **<@{int(winner_id)}>** 🎁")
-		embed.add_field(name="Prize", value=f"💰 **`{prize}`** 💰")
-		await fetched_message.edit(embed=embed,view=None)
-		del c_dati["dati"][i]
-		with open(giveaway_database, 'w') as f:
-			json.dump(c_dati, f)
-		return
-	except Exception as e:
-		error_log(e,str(e),"time giveaway function - 2")
-
-#----Giveaway---stop
 
 
 @client.tree.command(name="reportbug", description="Report a bug of a Ultimate-Bot command") #slash command
