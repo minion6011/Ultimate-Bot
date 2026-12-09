@@ -88,7 +88,7 @@ class Giveaway(commands.Cog,
 		giveaway_tmp = datetime.datetime(year, month, day, hour, minute).timestamp()
 
 		if current_tmp > giveaway_tmp:
-			raise ValueError("Invalid timestamp, the given timestamp has already been exceeded.")
+			raise app_commands.errors.CheckFailure("Invalid timestamp, the given timestamp has already been exceeded.")
 
 		embed = discord.Embed(
 			description = f"# 🎉 Giveaway 🎉\nThe giveaway will start <t:{int(giveaway_tmp)}:R> 🕐\nThe prize is **`{prize}`** 💰",
@@ -148,14 +148,14 @@ class Giveaway(commands.Cog,
 		@discord.ui.button(label="Join", emoji="🎉", style=discord.ButtonStyle.blurple, custom_id="persistant_button:giveaway_join")
 		async def giveaway_join(self, interaction: discord.Interaction, button: discord.ui.Button):
 			if not interaction.message:
-				raise ValueError("The original message was not found")
+				raise app_commands.errors.CheckFailure("The original message was not found")
 			
 			giveaway_tmp = Database.Giveaway.getTimestamp(interaction.message.id)
 
 			current_tmp = datetime.datetime.now().timestamp()
 
 			if (giveaway_tmp - current_tmp) <= 0:
-				raise ValueError("The giveaway has ended")
+				raise app_commands.errors.CheckFailure("The giveaway has ended")
 			
 			status = Database.Giveaway.addMember(interaction.message.id, interaction.user.id)
 			

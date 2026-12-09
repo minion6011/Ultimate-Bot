@@ -2,9 +2,8 @@ import discord
 from discord import app_commands, ui
 from discord.ext import commands
 
-import asyncio, json
+import asyncio
 
-from config import Config as config
 from database import Database
 
 class Ticket(commands.Cog,
@@ -63,7 +62,7 @@ class Ticket(commands.Cog,
             description = self.children[1]
             text = self.children[2]
 
-            if not isinstance(title, discord.TextInput) or not isinstance(description, discord.TextInput) or not isinstance(text, discord.TextInput):
+            if not isinstance(title, discord.ui.TextInput) or not isinstance(description, discord.ui.TextInput) or not isinstance(text, discord.ui.TextInput):
                 raise app_commands.errors.CheckFailure("Invalid UI Input")
                 
 

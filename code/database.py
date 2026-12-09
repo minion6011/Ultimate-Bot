@@ -1,11 +1,104 @@
 from config import Config
-import json, discord, uuid, datetime
+import json, discord, datetime
 
 
 class Database:
 
 	database_ticket = Config.DB.TicketDB
 	database_giveaway = Config.DB.GiveawayDB
+	database_verify = Config.DB.VerifyDB
+
+	class Verify:
+		"""
+		json Struct
+		{
+			"guild_id": {
+				"channel_id": <int>,
+				"role_id": <int>
+			}
+		}
+		"""
+
+
+		@staticmethod
+		def removeServer(guild_id: int) -> bool:
+			with open(Database.database_verify, "r") as f:
+				data = json.load(f)
+			
+			if not Database.Verify.checkGuild(guild_id):
+				return False
+
+			guild_id_str = str(guild_id)
+
+			del data[guild_id_str]
+
+			with open(Database.database_verify, 'w') as f:
+				json.dump(data, f)
+
+			return True
+		
+
+		@staticmethod
+		def add(guild_id: int, channel_id: int, role_id: int) -> bool:
+			with open(Database.database_verify, 'r') as f:
+				data = json.load(f)
+
+			if Database.Verify.checkGuild(guild_id):
+				return False
+			
+			guild_id_str = str(guild_id)
+
+			data[guild_id_str] = {
+				"channel_id": channel_id,
+				"role_id": role_id
+			}
+			
+			with open(Database.database_verify, 'w') as f:
+				json.dump(data, f)
+
+			return True
+
+
+		@staticmethod
+		def checkGuild(guild_id: int) -> bool:
+			with open(Database.database_verify, 'r') as f:
+				data = json.load(f)
+
+			guild_id_str = str(guild_id)
+
+			if guild_id_str in data:
+				return True
+			
+			return False
+		
+
+		@staticmethod
+		def getData(guild_id: int) -> dict:
+			with open(Database.database_verify, 'r') as f:
+				data = json.load(f)
+
+			if not Database.Verify.checkGuild(guild_id):
+				raise ValueError("No data found with the provided guild id")
+			
+			guild_id_str = str(guild_id)
+
+			return data[guild_id_str]
+		
+
+		@staticmethod
+		def getRoleId(guild_id: int) -> int:
+			data = Database.Verify.getData(guild_id)
+
+			role_id = int(data["role_id"])
+			return role_id
+		
+
+		@staticmethod
+		def getChannelId(guild_id: int) -> int:
+			data = Database.Verify.getData(guild_id)
+
+			channel_id = int(data["channel_id"])
+			return channel_id
 
 	class Giveaway:
 		"""
@@ -24,7 +117,7 @@ class Database:
 		@staticmethod
 		def checkTime(tollerance: int | float) -> list[int]:
 			"""
-			The tollarance is expressed in seconds
+			Note: The tollarance is expressed in seconds
 			"""
 			ids = []
 
