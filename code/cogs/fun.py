@@ -2,6 +2,7 @@ import discord
 from discord.ext import commands
 
 import random
+from config import Config as config
 
 class Fun(commands.Cog,
         name="Fun",
@@ -29,7 +30,7 @@ class Fun(commands.Cog,
             color = discord.Color.gold()
         )
         
-        await ctx.send(embed=embed)
+        await ctx.send(embed=embed, delete_after=config.WDT)
 
 
     @commands.command(
@@ -46,7 +47,7 @@ class Fun(commands.Cog,
             color = discord.Color.blue()
         )
         
-        await ctx.send(embed=embed)
+        await ctx.send(embed=embed, delete_after=config.WDT)
 
 
     @commands.command(
@@ -65,7 +66,7 @@ class Fun(commands.Cog,
         )
         embed.set_image(url='https://i.pinimg.com/originals/d7/49/06/d74906d39a1964e7d07555e7601b06ad.gif')
         
-        await ctx.send(embed=embed)
+        await ctx.send(embed=embed, delete_after=config.WDT)
 
 
 async def setup(client: commands.Bot) -> None:

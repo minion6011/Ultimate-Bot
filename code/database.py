@@ -1,5 +1,12 @@
 from config import Config
-import json, discord, datetime
+import json, discord, datetime, uuid
+from typing import Literal
+
+"""
+The database is still 'unsuitable' for the production environment, but it was put together quickly and crudely to meet deadlines.
+
+It will need to be redone.
+"""
 
 
 class Database:
@@ -7,6 +14,232 @@ class Database:
 	database_ticket = Config.DB.TicketDB
 	database_giveaway = Config.DB.GiveawayDB
 	database_verify = Config.DB.VerifyDB
+	database_suggestion = Config.DB.SuggestionDB
+
+	class Suggestion:
+		"""
+		json Struct
+		{
+			"suggestion_channel_id": {
+				"result_channel": <int>,
+				"suggestions": {
+					"message.id": {
+						"title": <str>,
+						"creator_id": <int>,
+						"votes": {
+							"positive": [<member.id>],
+							"negative": [<member.id>]
+						}
+					}
+				}
+			}
+		}
+		"""
+		@staticmethod
+		def _load_data() -> dict:
+			with open(Database.database_suggestion, 'r', encoding='utf-8') as f:
+				return json.load(f)
+		
+
+		@staticmethod
+		def _save_data(data: dict) -> None:
+			with open(Database.database_suggestion, "w", encoding="utf-8") as f:
+				json.dump(data, f, indent=4, ensure_ascii=False)
+
+
+		@staticmethod
+		def checkSuggestion(suggestion_channel: discord.TextChannel, suggestion_message: discord.Message) -> bool:
+			data = Database.Suggestion._load_data()
+
+			suggestion_channel_id = str(suggestion_channel.id)
+			suggestion_id = str(suggestion_message.id)
+
+			if suggestion_channel_id in data:
+				if suggestion_id in data[suggestion_channel_id]["suggestions"]:
+					return True
+
+			return False
+		
+
+		@staticmethod
+		def checkChannel(suggestion_channel: discord.TextChannel) -> bool:
+			data = Database.Suggestion._load_data()
+
+			suggestion_channel_id = str(suggestion_channel.id)
+
+			if suggestion_channel_id in data:
+				return True
+
+			return False
+
+
+		@staticmethod
+		def add(suggestion_channel: discord.TextChannel, result_channel: discord.TextChannel) -> bool:
+			if Database.Suggestion.checkChannel(suggestion_channel):
+				return False
+
+			data = Database.Suggestion._load_data()
+
+
+			suggestion_channel_id = str(suggestion_channel.id)
+			result_channel_id = result_channel.id
+
+			data[suggestion_channel_id] = {
+				"result_channel": result_channel_id,
+				"suggestions": {}
+			}            
+			
+			Database.Suggestion._save_data(data)
+
+			return True
+
+
+		@staticmethod
+		def addSuggestion(
+			suggestion_channel: discord.TextChannel,
+			creator: discord.Member,
+			message: discord.Message,
+			title: str
+		) -> bool:
+			data = Database.Suggestion._load_data()
+
+			if not Database.Suggestion.checkChannel(suggestion_channel):
+				return False
+
+			suggestion_channel_id = str(suggestion_channel.id)
+
+			suggestion_id = str(message.id)
+
+			suggestions = data[suggestion_channel_id]["suggestions"]
+			
+			suggestions[suggestion_id] = {
+				"title": title,
+				"creator_id": creator.id,
+				"votes": {
+					"positive": [],
+					"negative": []
+				}
+			}
+
+			Database.Suggestion._save_data(data)
+
+			return True
+
+
+		@staticmethod
+		def addVote(
+			suggestion_channel: discord.TextChannel,
+			message: discord.Message,
+			action: Literal["positive", "negative"],
+			member: discord.Member
+		) -> dict:
+			data = Database.Suggestion._load_data()
+
+			if not Database.Suggestion.checkSuggestion(suggestion_channel, message):
+				raise ValueError("The suggestion doesn't exist inside the Database")
+			
+			suggestion_channel_id = str(suggestion_channel.id)
+			message_id = str(message.id)
+
+			suggestion = data[suggestion_channel_id]["suggestions"][message_id]
+
+			if suggestion["creator_id"] == member.id:
+				raise Exception("You can't vote if you are the creator of the suggestion")
+
+			votes = suggestion["votes"]
+			action_votes = votes[action]
+
+			if member.id in action_votes:
+				raise Exception("You cannot vote twice")
+			
+			for vote in votes:
+				if vote == action:
+					continue
+				if member.id in votes[vote]:
+					votes[vote].remove(member.id)
+			
+			action_votes.append(member.id)
+
+			Database.Suggestion._save_data(data)
+
+			return suggestion["votes"]
+		
+
+		@staticmethod
+		def removeSuggestionByMessage(message: discord.Message) -> None:
+			data = Database.Suggestion._load_data()
+
+			if not isinstance(message.channel, discord.TextChannel):
+				return
+
+			status = Database.Suggestion.checkSuggestion(message.channel, message)
+
+			if not status:
+				return
+			
+			channel_id = str(message.channel.id)
+			message_id = str(message.id)
+
+			suggestions = data[channel_id]["suggestions"]
+			suggestion = suggestions[message_id]
+			
+			del suggestion
+		
+			Database.Suggestion._save_data(data)
+
+
+		@staticmethod
+		def remove(suggestion_channel: discord.TextChannel) -> bool:
+			if Database.Suggestion.checkChannel(suggestion_channel):
+				return False
+			
+			data = Database.Suggestion._load_data()
+
+			id = str(suggestion_channel.id)
+
+			channel = data[id]
+			del channel["suggestions"]
+
+			Database.Suggestion._save_data(data)
+
+			return True
+
+		@staticmethod
+		def getChannelSuggestionIds(channel: discord.TextChannel) -> list[tuple]:
+			ls = []
+			
+			status = Database.Suggestion.checkChannel(channel)
+
+			if not status:
+				return ls
+			
+			data = Database.Suggestion._load_data()
+			channel_id = str(channel.id)
+
+			suggestions = data[channel_id]["suggestions"]
+			for suggestion in suggestions:
+				ls.append(
+					(
+						suggestion,
+						suggestions[suggestion]["title"]
+					)
+				)
+
+			return ls
+
+
+		@staticmethod
+		def getResult(suggestion_channel: discord.TextChannel) -> int:
+			if not Database.Suggestion.checkChannel(suggestion_channel):
+				raise ValueError("Invalid suggestion channel")
+			
+			data = Database.Suggestion._load_data()
+
+			channel_id = str(suggestion_channel.id)
+
+			return data[channel_id]["result_channel"]
+
+			
 
 	class Verify:
 		"""
@@ -22,7 +255,7 @@ class Database:
 
 		@staticmethod
 		def removeServer(guild_id: int) -> bool:
-			with open(Database.database_verify, "r") as f:
+			with open(Database.database_verify, 'r', encoding='utf-8') as f:
 				data = json.load(f)
 			
 			if not Database.Verify.checkGuild(guild_id):
@@ -32,15 +265,15 @@ class Database:
 
 			del data[guild_id_str]
 
-			with open(Database.database_verify, 'w') as f:
-				json.dump(data, f)
+			with open(Database.database_verify, 'w', encoding='utf-8') as f:
+				json.dump(data, f, indent=4, ensure_ascii=False)
 
 			return True
 		
 
 		@staticmethod
 		def add(guild_id: int, channel_id: int, role_id: int) -> bool:
-			with open(Database.database_verify, 'r') as f:
+			with open(Database.database_verify, 'r', encoding='utf-8') as f:
 				data = json.load(f)
 
 			if Database.Verify.checkGuild(guild_id):
@@ -53,15 +286,15 @@ class Database:
 				"role_id": role_id
 			}
 			
-			with open(Database.database_verify, 'w') as f:
-				json.dump(data, f)
+			with open(Database.database_verify, 'w', encoding='utf-8') as f:
+				json.dump(data, f, indent=4, ensure_ascii=False)
 
 			return True
 
 
 		@staticmethod
 		def checkGuild(guild_id: int) -> bool:
-			with open(Database.database_verify, 'r') as f:
+			with open(Database.database_verify, 'r', encoding='utf-8') as f:
 				data = json.load(f)
 
 			guild_id_str = str(guild_id)
@@ -74,7 +307,7 @@ class Database:
 
 		@staticmethod
 		def getData(guild_id: int) -> dict:
-			with open(Database.database_verify, 'r') as f:
+			with open(Database.database_verify, 'r', encoding='utf-8') as f:
 				data = json.load(f)
 
 			if not Database.Verify.checkGuild(guild_id):
@@ -121,7 +354,7 @@ class Database:
 			"""
 			ids = []
 
-			with open(Database.database_giveaway, 'r') as f:
+			with open(Database.database_giveaway, 'r', encoding='utf-8') as f:
 				data = json.load(f)
 
 			cr_tmp = datetime.datetime.now().timestamp()
@@ -136,7 +369,7 @@ class Database:
 
 		@staticmethod
 		def getAllIds() -> list[int]:
-			with open(Database.database_giveaway, 'r') as f:
+			with open(Database.database_giveaway, 'r', encoding='utf-8') as f:
 				data = json.load(f)
 			
 			ids = []
@@ -149,7 +382,7 @@ class Database:
 
 		@staticmethod
 		def register(timestamp: int | float, prize: str, channel_id: int, message_id: int) -> None:
-			with open(Database.database_giveaway, 'r') as f:
+			with open(Database.database_giveaway, 'r', encoding='utf-8') as f:
 				data = json.load(f)
 
 			id = str(message_id)
@@ -160,29 +393,29 @@ class Database:
 				"participants": []
 			}            
 			
-			with open(Database.database_giveaway, 'w') as f:
-				json.dump(data, f)
+			with open(Database.database_giveaway, 'w', encoding='utf-8') as f:
+				json.dump(data, f, indent=4, ensure_ascii=False)
 
 			return
 		
 
 		@staticmethod
 		def remove(message_id: int) -> None:
-			with open(Database.database_giveaway, 'r') as f:
+			with open(Database.database_giveaway, 'r', encoding='utf-8') as f:
 				data = json.load(f)
 
 			id = str(message_id)
 			del data[id]
 			
-			with open(Database.database_giveaway, 'w') as f:
-				json.dump(data, f)
+			with open(Database.database_giveaway, 'w', encoding='utf-8') as f:
+				json.dump(data, f, indent=4, ensure_ascii=False)
 
 			return
 
 
 		@staticmethod
 		def getData(message_id: int) -> dict:
-			with open(Database.database_giveaway, 'r') as f:
+			with open(Database.database_giveaway, 'r', encoding='utf-8') as f:
 				data = json.load(f)
 
 			msg_id = str(message_id)
@@ -203,7 +436,7 @@ class Database:
 
 		@staticmethod
 		def addMember(message_id: int, member_id: int) -> bool:
-			with open(Database.database_giveaway, 'r') as f:
+			with open(Database.database_giveaway, 'r', encoding='utf-8') as f:
 				data = json.load(f)
 
 			participants = data[str(message_id)]["participants"]
@@ -213,15 +446,15 @@ class Database:
 
 			participants.append(member_id)
 			
-			with open(Database.database_giveaway, 'w') as f:
-				json.dump(data, f)
+			with open(Database.database_giveaway, 'w', encoding='utf-8') as f:
+				json.dump(data, f, indent=4, ensure_ascii=False)
 
 			return True
 		
 
 		@staticmethod
 		def removeMember(message_id: int, member_id: int) -> bool:
-			with open(Database.database_giveaway, 'r') as f:
+			with open(Database.database_giveaway, 'r', encoding='utf-8') as f:
 				data = json.load(f)
 
 			participants = data[str(message_id)]["participants"]
@@ -231,8 +464,8 @@ class Database:
 
 			participants.remove(member_id)
 			
-			with open(Database.database_giveaway, 'w') as f:
-				json.dump(data, f)
+			with open(Database.database_giveaway, 'w', encoding='utf-8') as f:
+				json.dump(data, f, indent=4, ensure_ascii=False)
 
 			return True
 
@@ -252,7 +485,7 @@ class Database:
 			if cls._lazyChecked: # One check x runtime
 				return
 			
-			with open(Database.database_ticket, 'r') as f:
+			with open(Database.database_ticket, 'r', encoding='utf-8') as f:
 				data = json.load(f)
 
 			if not "channels" in data:
@@ -260,8 +493,8 @@ class Database:
 			if not "nT" in data:
 				data["nT"] = 0
 
-			with open(Database.database_ticket, 'w') as f:
-				json.dump(data, f)
+			with open(Database.database_ticket, 'w', encoding='utf-8') as f:
+				json.dump(data, f, indent=4, ensure_ascii=False)
 
 			cls._lazyChecked = True
 
@@ -283,7 +516,7 @@ class Database:
 			"""
 			Database.Ticket._lazyCheck()
 
-			with open(Database.database_ticket, 'r') as f:
+			with open(Database.database_ticket, 'r', encoding='utf-8') as f:
 				data = json.load(f)
 
 			if not id in data["channels"]:
@@ -291,8 +524,8 @@ class Database:
 
 			data["channels"].remove(id)
 			
-			with open(Database.database_ticket, 'w') as f:
-				json.dump(data, f)
+			with open(Database.database_ticket, 'w', encoding='utf-8') as f:
+				json.dump(data, f, indent=4, ensure_ascii=False)
 
 			return True
 
@@ -305,7 +538,7 @@ class Database:
 			"""
 			Database.Ticket._lazyCheck()
 
-			with open(Database.database_ticket, 'r') as f:
+			with open(Database.database_ticket, 'r', encoding='utf-8') as f:
 				data = json.load(f)
 			channels = data["channels"]
 
@@ -314,8 +547,8 @@ class Database:
 
 			data["channels"].append(id)
 			
-			with open(Database.database_ticket, 'w') as f:
-				json.dump(data, f)
+			with open(Database.database_ticket, 'w', encoding='utf-8') as f:
+				json.dump(data, f, indent=4, ensure_ascii=False)
 
 			return True
 
@@ -328,7 +561,7 @@ class Database:
 			"""
 			Database.Ticket._lazyCheck()
 
-			with open(Database.database_ticket, 'r') as f:
+			with open(Database.database_ticket, 'r', encoding='utf-8') as f:
 				data = json.load(f)
 
 			channels = data["channels"]
@@ -343,12 +576,12 @@ class Database:
 			"""
 			Database.Ticket._lazyCheck()
 
-			with open(Database.database_ticket, 'r') as f:
+			with open(Database.database_ticket, 'r', encoding='utf-8') as f:
 				data = json.load(f)
 
 			data["nT"] += 1
 
-			with open(Database.database_ticket, 'w') as f:
-				json.dump(data, f)
+			with open(Database.database_ticket, 'w', encoding='utf-8') as f:
+				json.dump(data, f, indent=4, ensure_ascii=False)
 			
 			return data["nT"]

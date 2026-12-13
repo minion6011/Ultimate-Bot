@@ -1,9 +1,7 @@
-# main.py
 from discord.ext import commands, tasks
 from discord import app_commands
 import discord
 
-import asyncio
 from config import Config as config
 
 
@@ -18,12 +16,7 @@ client = commands.Bot(
 	command_prefix="-?"
 )
 
-
-@client.command()
-async def sync(ctx):
-	fmt = await client.tree.sync()
-	await ctx.send(f"Synced {len(fmt)} commands.")
-
+is_me = commands.check(lambda ctx: ctx.author.id in config.ownersId)
 
 @tasks.loop(seconds=60)
 async def change_status():
@@ -35,6 +28,9 @@ async def change_status():
 		)
 	)
 
+@client.event
+async def on_ready() -> None:
+	change_status.start()
 
 @client.event
 async def setup_hook() -> None:
@@ -45,6 +41,8 @@ async def setup_hook() -> None:
 		except Exception as e:
 			print(f'Failed to load {extension} extension: {e}')
 
+
+# -- Help Command
 
 @client.tree.command(
 	name="help",
@@ -142,4 +140,51 @@ class HelpDropdown(discord.ui.Select):
 		await interaction.response.edit_message(embeds=embeds, view=self.view)
 
 
-client.run(config.token)
+# -- Admin Commands
+
+@client.command()
+async def sync(ctx):
+	fmt = await client.tree.sync()
+	await ctx.send(f"Synced {len(fmt)} commands.", delete_after=config.WDT)
+
+
+# -- Error Handler
+
+async def manage_error(target: commands.Context | discord.Interaction, error: Exception) -> None:
+    real_error = getattr(error, "original", error)
+    error_name = type(real_error).__name__
+    error_text = str(real_error) or "Nessun dettaglio aggiuntivo."
+
+    print(f"Error: {error_name}: {error_text}")
+
+    embed = discord.Embed(
+        title=error_name[:256],
+        description=error_text[:4096],
+        color=discord.Color.red(),
+    )
+
+    try:
+        if isinstance(target, commands.Context):
+            await target.send(embed=embed, delete_after=config.EDT)
+        elif isinstance(target, discord.Interaction):
+            if target.response.is_done():
+                await target.followup.send(embed=embed, ephemeral=True)
+            else:
+                await target.response.send_message(embed=embed, ephemeral=True)
+    except discord.HTTPException as e:
+        print(f"Unable to send the embed: {e}")
+
+
+@client.event
+async def on_command_error(ctx: commands.Context, error: commands.CommandError) -> None:
+	#if hasattr(ctx.command, "on_error"):
+	#	return
+
+	await manage_error(ctx, error)
+
+@client.tree.error
+async def on_app_command_error(interaction: discord.Interaction, error: app_commands.AppCommandError) -> None:
+	await manage_error(interaction, error)
+
+
+client.run(config.TOKEN)

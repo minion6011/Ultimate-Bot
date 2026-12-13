@@ -111,7 +111,7 @@ class Moderation(commands.Cog,
                 title = "Please enter a valid member",
                 color = discord.Color.red()
             )
-            await ctx.send(embed=embed)
+            await ctx.send(embed=embed, delete_after=config.EDT)
             return
 
         await member.ban(reason=reason)
@@ -135,7 +135,7 @@ class Moderation(commands.Cog,
                 color = discord.Color.red()
             )
 
-            await ctx.send(embed=embed)
+            await ctx.send(embed=embed, delete_after=config.EDT)
         else:
             await ctx.guild.unban(user)
 
@@ -144,7 +144,7 @@ class Moderation(commands.Cog,
                 color = discord.Color.red()
             )
             
-            await ctx.send(embed=embed)
+            await ctx.send(embed=embed, delete_after=config.WDT)
     
 
     @commands.command(

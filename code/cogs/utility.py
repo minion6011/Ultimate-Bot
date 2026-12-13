@@ -150,7 +150,7 @@ class Utility(commands.Cog,
 	async def userinfo(self, ctx, member: discord.Member):
 		embed = self.getUserInfo(member)
 
-		await ctx.send(embed=embed)
+		await ctx.send(embed=embed, delete_after=config.WDT)
 
 
 	@commands.command(
@@ -194,7 +194,7 @@ class Utility(commands.Cog,
 			value = time_boot
 		)
 
-		await ctx.send(embed=embed)
+		await ctx.send(embed=embed, delete_after=config.WDT)
 
 
 	@commands.command(
@@ -252,7 +252,7 @@ class Utility(commands.Cog,
 		embed.set_footer(text=str(ctx.guild.id))
 		embed.timestamp = ctx.guild.created_at
 		
-		await ctx.send(embed=embed)
+		await ctx.send(embed=embed, delete_after=config.WDT)
 
 
 	@commands.command(
@@ -274,7 +274,7 @@ class Utility(commands.Cog,
 				color = discord.Color.red()
 			)
 
-			await ctx.send(embed=embed)
+			await ctx.send(embed=embed, delete_after=config.EDT)
 			return
 		
 		definition = str(response["list"][0]["definition"])
@@ -296,7 +296,7 @@ class Utility(commands.Cog,
 		)
 		embed.set_footer(text="Urban Dictionary API")
 
-		await ctx.send(embed=embed)
+		await ctx.send(embed=embed, delete_after=config.WDT)
 
 
 	@commands.command(
@@ -312,7 +312,7 @@ class Utility(commands.Cog,
 				title = "Please send a valid custom emoji",
 				color = discord.Colour.red()
 			)
-			await ctx.send(embed=embed)
+			await ctx.send(embed=embed, delete_after=config.EDT)
 			return
 
 		response_emoji = await emoji.guild.fetch_emoji(emoji.id)
@@ -382,7 +382,7 @@ class Utility(commands.Cog,
 		)
 	
 		embed.set_thumbnail(url=response_emoji.url)
-		await ctx.send(embed=embed)
+		await ctx.send(embed=embed, delete_after=config.WDT)
 
 
 

@@ -256,12 +256,12 @@ class Ticket(commands.Cog,
             
 
     @app_commands.command(
-        name="ticket",
+        name="ticketsetup",
         description = "Set up the ticket system on the server"
     )
     @app_commands.checks.has_permissions(moderate_members=True)
     @app_commands.guild_only()
-    async def ticket(self, interaction: discord.Interaction):
+    async def ticketsetup(self, interaction: discord.Interaction):
         embed = discord.Embed(
             title = "`🎫` Ticket System Setup",
             description = "Select the option you want to execute:",
@@ -273,9 +273,9 @@ class Ticket(commands.Cog,
             inline = True
         )
         embed.add_field(
-            name="`🔴` Remove Ticket System", 
-            value="Press the **red button** to remove the ticket system from this channel.",
-            inline=True
+            name = "`🔴` Remove Ticket System", 
+            value = "Press the **red button** to remove the ticket system from this channel.",
+            inline = True
         )
 
         await interaction.response.send_message(embed=embed, ephemeral=True, view=Ticket.TicketBtn())
