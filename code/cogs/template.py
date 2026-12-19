@@ -19,19 +19,6 @@ class Template(commands.Cog,
         print("Template ready event")
 
 
-    @commands.command(
-        name="template",
-        description="Template description",
-        usage="N/A"
-    )
-    #@commands.guild_only()
-    #@commands.has_permissions(administrator=True)
-    #@commands.cooldown(1, 10, commands.BucketType.user)
-    async def template_command(self, ctx):
-        #do stuff...
-        return
-
-
     @app_commands.command(
         name='template',
         description='Template desc'

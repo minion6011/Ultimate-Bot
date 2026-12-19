@@ -18,13 +18,13 @@ class Config:
     ownersId = [0]
 
     class Moderation:
-        MaxNukeAmount = 300
+        MaxNukeAmount = 150
 
     class Verify:
         FontPath = r".\captcha.ttf"
 
     class DB:
-        TicketDB = r".\tickets.json"
-        GiveawayDB = r".\giveaways.json"
-        VerifyDB = r".\verify.json"
-        SuggestionDB = r".\suggestions.json"
+        TicketDB = r".\db\tickets.json"
+        GiveawayDB = r".\db\giveaways.json"
+        VerifyDB = r".\db\verify.json"
+        SuggestionDB = r".\db\suggestions.json"

@@ -3,10 +3,11 @@ from discord import app_commands
 from discord.ext import commands
 
 import random, io
-
 from PIL import Image, ImageDraw, ImageFont
+
 from config import Config as config
 from database import Database
+from utils import BaseView
 
 class Verify(commands.Cog,
 		name="Verify",
@@ -78,7 +79,7 @@ class Verify(commands.Cog,
 			await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
-	class CaptchaButton(discord.ui.View):
+	class CaptchaButton(BaseView):
 		def __init__(self, text):
 			self.text = text
 			super().__init__(timeout=None)
@@ -89,7 +90,7 @@ class Verify(commands.Cog,
 			await interaction.response.send_modal(Verify.CaptchaModal(text))
 
 
-	class OpenVerifyView(discord.ui.View):
+	class OpenVerifyView(BaseView):
 		def __init__(self):
 			super().__init__(timeout=None)
 			self.add_item(Verify.OpenVerify(label=None))
@@ -209,7 +210,7 @@ class Verify(commands.Cog,
 				color = discord.Color.green()
 			)
 
-			view = discord.ui.View(timeout=None)
+			view = BaseView(timeout=None)
 			view.add_item(Verify.OpenVerify(label.value))
 		
 			await interaction.channel.send(embed=embed, view=view)
@@ -223,7 +224,7 @@ class Verify(commands.Cog,
 			await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
-	class VerifyButton(discord.ui.View):
+	class VerifyButton(BaseView):
 		def __init__(self):
 			super().__init__()
 			self.value = None

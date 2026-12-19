@@ -6,6 +6,7 @@ import datetime, psutil, requests
 from deep_translator import GoogleTranslator, MyMemoryTranslator
 
 from config import Config as config
+from utils import BaseView
 
 class Utility(commands.Cog,
 		name="Utility",
@@ -102,7 +103,7 @@ class Utility(commands.Cog,
 		return embed
 
 
-	class LanguageDropdownView(discord.ui.View):
+	class LanguageDropdownView(BaseView):
 		def __init__(self, text: str):
 			super().__init__()
 			self.add_item(Utility.LanguageDropdown(text))
@@ -140,26 +141,23 @@ class Utility(commands.Cog,
 			await interaction.edit_original_response(content=f"> {source.capitalize()} **=>** {lang.capitalize()}\n```{res}```", view=None)
 
 
-	@commands.command(
+	@app_commands.command(
 		name="userinfo",
 		description="Send a user infos",
-		usage="<@member>"
 	)
-	@commands.guild_only()
-	@commands.cooldown(1, 5, commands.BucketType.user)
-	async def userinfo(self, ctx, member: discord.Member):
+	@app_commands.guild_only()
+	async def userinfo(self, interaction: discord.Interaction, member: discord.Member):
 		embed = self.getUserInfo(member)
 
-		await ctx.send(embed=embed, delete_after=config.WDT)
+		await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
-	@commands.command(
+	@app_commands.command(
 		name="infobot",
 		description="Send the bot stats (cpu, memory, ping)"
 	)
-	@commands.guild_only()
-	@commands.cooldown(1, 5, commands.BucketType.user)
-	async def infobot(self, ctx):
+	@app_commands.guild_only()
+	async def infobot(self, interaction: discord.Interaction):
 		time_boot = datetime.datetime.fromtimestamp(
 			psutil.boot_time()
 		).strftime("`%Y-%m-%d %H:%M:%S`")
@@ -194,75 +192,75 @@ class Utility(commands.Cog,
 			value = time_boot
 		)
 
-		await ctx.send(embed=embed, delete_after=config.WDT)
+		await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
-	@commands.command(
+	@app_commands.command(
 		name="serverinfo",
 		description="Send the Server info"
 	)
-	@commands.guild_only()
-	@commands.cooldown(1, 5, commands.BucketType.user)
-	async def serverinfo(self, ctx):
+	@app_commands.guild_only()
+	async def serverinfo(self, interaction: discord.Interaction):
+		if interaction.guild is None:
+			raise app_commands.errors.NoPrivateMessage()
+
 		embed = discord.Embed(
-			title = f"`{ctx.guild.name}`",
+			title = f"`{interaction.guild.name}`",
 			color = discord.Colour.blue()
 		)
-		if ctx.guild.description != None:
-			embed.description = f"`{ctx.guild.description}`"
+		if interaction.guild.description != None:
+			embed.description = f"`{interaction.guild.description}`"
 		
 		embed.add_field(
 			name = '`👑` Server owner',
-			value = f"<@{ctx.guild.owner_id}>",
+			value = f"<@{interaction.guild.owner_id}>",
 			inline = False
 		)
 		embed.add_field(
 			name = '`👥` Members',
-			value = f'`{ctx.guild.member_count}`', 
+			value = f'`{interaction.guild.member_count}`', 
 			inline = True
 		)
 		embed.add_field(
 			name = '`📚` Roles',
-			value = f'`{len(ctx.guild.roles)}`',
+			value = f'`{len(interaction.guild.roles)}`',
 			inline = True
 		)
 		embed.add_field(
 			name = f'`💬` Text channels',
-			value = f'`{len(ctx.guild.text_channels)}`',
+			value = f'`{len(interaction.guild.text_channels)}`',
 			inline = True
 		)
 		embed.add_field(
 			name = f'`🔊` Voice channels', 
-			value = f'`{len(ctx.guild.voice_channels)}`',
+			value = f'`{len(interaction.guild.voice_channels)}`',
 			inline = True
 		)
 		embed.add_field(
 			name = f'`🗯️` Forums channels', 
-			value = f"`{len(ctx.guild.forums)}`",
+			value = f"`{len(interaction.guild.forums)}`",
 			inline = True
 		)
 		embed.add_field(
 			name = '`📂`Number of Categories ',
-			value = f'**`{len(ctx.guild.categories)}`**',
+			value = f'**`{len(interaction.guild.categories)}`**',
 			inline = True
 		)
 
-		if ctx.guild.icon:
-			embed.set_thumbnail(url=ctx.guild.icon.url)
-		embed.set_footer(text=str(ctx.guild.id))
-		embed.timestamp = ctx.guild.created_at
+		if interaction.guild.icon:
+			embed.set_thumbnail(url=interaction.guild.icon.url)
+		embed.set_footer(text=str(interaction.guild.id))
+		embed.timestamp = interaction.guild.created_at
 		
-		await ctx.send(embed=embed, delete_after=config.WDT)
+		await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
-	@commands.command(
+	@app_commands.command(
 		name="dictionary",
 		description="Tells you the meaning of a word",
-		usage="<term>"
 	)
-	@commands.guild_only()
-	@commands.cooldown(1, 5, commands.BucketType.user)
-	async def dictionary(self, ctx, term):
+	@app_commands.guild_only()
+	async def dictionary(self, interaction: discord.Interaction, term: str):
 		url = f"https://api.urbandictionary.com/v0/define?term={term}"
 		response = requests.get(url).json()
 		if not "list" in response:
@@ -274,7 +272,7 @@ class Utility(commands.Cog,
 				color = discord.Color.red()
 			)
 
-			await ctx.send(embed=embed, delete_after=config.EDT)
+			await interaction.response.send_message(embed=embed, delete_after=config.EDT)
 			return
 		
 		definition = str(response["list"][0]["definition"])
@@ -296,37 +294,29 @@ class Utility(commands.Cog,
 		)
 		embed.set_footer(text="Urban Dictionary API")
 
-		await ctx.send(embed=embed, delete_after=config.WDT)
+		await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
-	@commands.command(
-		name="emoji_info",
+	@app_commands.command(
+		name="emojiinfo",
 		description="Tells you the information of a custom emoji",
-		usage="<customemoji>"
 	)
-	@commands.guild_only()
-	@commands.cooldown(1, 5, commands.BucketType.user)
-	async def emoji_info(self, ctx, emoji: discord.Emoji):
-		if not emoji or emoji.guild == None:
-			embed = discord.Embed(
-				title = "Please send a valid custom emoji",
-				color = discord.Colour.red()
-			)
-			await ctx.send(embed=embed, delete_after=config.EDT)
-			return
+	async def emojiinfo(self, interaction: discord.Interaction, emoji_id: str):
+		if interaction.guild is None:
+			raise app_commands.errors.NoPrivateMessage()
 
-		response_emoji = await emoji.guild.fetch_emoji(emoji.id)
+		emoji = await interaction.guild.fetch_emoji(int(emoji_id))
 		
-		if response_emoji.user == None or response_emoji.guild == None:
-			raise commands.errors.CheckFailure("Invalid user or guild")
+		if emoji is None or emoji.user is None or emoji.guild is None:
+			raise app_commands.errors.CheckFailure("An invalid emoji id was provided")
 		
-		is_managed = "Yes" if response_emoji.managed else "No" 
-		is_animated = "Yes" if response_emoji.animated else "No"
-		requires_colons = "Yes" if response_emoji.require_colons else "No"
-		creation_time = response_emoji.created_at.strftime("%b %d %Y")
-		can_use_emoji = "Everyone" if not response_emoji.roles else "".join(role.name for role in response_emoji.roles)
-		name = response_emoji.name
-		id_emoji = response_emoji.id
+		is_managed = "Yes" if emoji.managed else "No" 
+		is_animated = "Yes" if emoji.animated else "No"
+		requires_colons = "Yes" if emoji.require_colons else "No"
+		creation_time = emoji.created_at.strftime("%b %d %Y")
+		can_use_emoji = "Everyone" if not emoji.roles else "".join(role.name for role in emoji.roles)
+		name = emoji.name
+		id_emoji = emoji.id
 	
 		embed = discord.Embed(title="Custom emoji info", colour=discord.Colour.blue())
 		embed.add_field(
@@ -344,12 +334,12 @@ class Utility(commands.Cog,
 
 		embed.add_field(
 			name = "`📄` Guild name",
-			value = f"`{response_emoji.guild.name}`",
+			value = f"`{emoji.guild.name}`",
 			inline = True
 		)
 		embed.add_field(
 			name = "`👤` Author",
-			value = f"`{response_emoji.user.name}`",
+			value = f"`{emoji.user.name}`",
 			inline = True
 		)
 
@@ -381,8 +371,9 @@ class Utility(commands.Cog,
 			inline = False
 		)
 	
-		embed.set_thumbnail(url=response_emoji.url)
-		await ctx.send(embed=embed, delete_after=config.WDT)
+		embed.set_thumbnail(url=emoji.url)
+
+		await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
 

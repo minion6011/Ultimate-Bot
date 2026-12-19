@@ -1,5 +1,5 @@
 from config import Config
-import json, discord, datetime, uuid
+import json, discord, datetime
 from typing import Literal
 
 """
@@ -48,11 +48,21 @@ class Database:
 
 
 		@staticmethod
-		def checkSuggestion(suggestion_channel: discord.TextChannel, suggestion_message: discord.Message) -> bool:
+		def checkSuggestion(suggestion_channel: discord.TextChannel, suggestion_message: discord.Message | discord.PartialMessage) -> bool:
 			data = Database.Suggestion._load_data()
 
 			suggestion_channel_id = str(suggestion_channel.id)
 			suggestion_id = str(suggestion_message.id)
+
+			if suggestion_channel_id in data:
+				if suggestion_id in data[suggestion_channel_id]["suggestions"]:
+					return True
+
+			return False
+		
+		@staticmethod
+		def checkSuggestionByIds(suggestion_channel_id: int, suggestion_id: int) -> bool:
+			data = Database.Suggestion._load_data()
 
 			if suggestion_channel_id in data:
 				if suggestion_id in data[suggestion_channel_id]["suggestions"]:
@@ -136,7 +146,7 @@ class Database:
 			data = Database.Suggestion._load_data()
 
 			if not Database.Suggestion.checkSuggestion(suggestion_channel, message):
-				raise ValueError("The suggestion doesn't exist inside the Database")
+				raise ValueError("The suggestion doesn't exist inside the Database, it probably belongs to the previous suggestion system, it is recommended to delete the message")
 			
 			suggestion_channel_id = str(suggestion_channel.id)
 			message_id = str(message.id)
@@ -166,7 +176,7 @@ class Database:
 		
 
 		@staticmethod
-		def removeSuggestionByMessage(message: discord.Message) -> None:
+		def removeSuggestionByMessage(message: discord.Message | discord.PartialMessage) -> None:
 			data = Database.Suggestion._load_data()
 
 			if not isinstance(message.channel, discord.TextChannel):
@@ -176,21 +186,18 @@ class Database:
 
 			if not status:
 				return
-			
+
 			channel_id = str(message.channel.id)
 			message_id = str(message.id)
-
-			suggestions = data[channel_id]["suggestions"]
-			suggestion = suggestions[message_id]
 			
-			del suggestion
+			del data[channel_id]["suggestions"][message_id]
 		
 			Database.Suggestion._save_data(data)
 
 
 		@staticmethod
 		def remove(suggestion_channel: discord.TextChannel) -> bool:
-			if Database.Suggestion.checkChannel(suggestion_channel):
+			if not Database.Suggestion.checkChannel(suggestion_channel):
 				return False
 			
 			data = Database.Suggestion._load_data()

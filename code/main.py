@@ -3,13 +3,13 @@ from discord import app_commands
 import discord
 
 from config import Config as config
-
+from utils import BaseView, manage_error
 
 EXTENSIONS = config.EXTENSIONS
 
 
 INTENTS = discord.Intents.default()
-INTENTS.message_content = True
+#INTENTS.message_content = True
 
 client = commands.Bot(
 	intents=INTENTS,
@@ -34,7 +34,7 @@ async def on_ready() -> None:
 
 @client.event
 async def setup_hook() -> None:
-	for extension in EXTENSIONS:
+	for extension in EXTENSIONS: # type: ignore
 		try:
 			await client.load_extension(extension)
 			print(f'{extension} extension loaded.')
@@ -52,7 +52,7 @@ async def help(interaction: discord.Interaction):
 	await interaction.response.send_message(view=HelpDropdownView(), ephemeral=True)
 
 
-class HelpDropdownView(discord.ui.View):
+class HelpDropdownView(BaseView):
 	def __init__(self):
 		super().__init__()
 		self.add_item(HelpDropdown())
@@ -87,29 +87,6 @@ class HelpDropdown(discord.ui.Select):
 		
 		embeds = []
 
-		# Prefix Commands
-		commands = cog.get_commands()
-		n = len(commands)
-
-		embed = discord.Embed(
-			title = f"Prefix commands",
-			color = cog.__cog_group_extras__.get('color', discord.Color.dark_gray())
-		)
-
-		if n > 0:
-			for command in commands:
-				embed.add_field(
-					name = f"`{client.command_prefix}{command.name}`",
-					value = f"-# {command.usage}\n{command.description}"
-				)
-			fillers = (3 - (n % 3)) % 3
-			for i in range(fillers):
-				embed.add_field(
-					name = "",
-					value = ""
-				)
-			embeds.append(embed)
-
 		# Slash Commands
 		commands = cog.get_app_commands()
 		n = len(commands)
@@ -121,9 +98,30 @@ class HelpDropdown(discord.ui.Select):
 
 		if n > 0:
 			for command in commands:
+				usages = []
+				if isinstance(command, discord.app_commands.Command):
+					for parameter in command.parameters:
+						parameterName = parameter.type.name
+
+						delimiter = "<>"
+						if not parameter.required:
+							delimiter = "[]"
+
+						prefix = ""
+
+						match parameterName:
+							case "role" | "user" | "mentionable":
+								prefix = "@"
+							case "channel":
+								prefix = "#"
+
+						usages.append(delimiter[0] + prefix + parameter.display_name + delimiter[1])
+				
+				usage = ' '.join(usages) if len(usages) > 0 else "None"
+
 				embed.add_field(
 					name = f"`/{command.name}`",
-					value = f"{command.description}"
+					value = f"-# {usage}\n{command.description}"
 				)
 			fillers = (3 - (n % 3)) % 3
 			for i in range(fillers):
@@ -137,11 +135,14 @@ class HelpDropdown(discord.ui.Select):
 		if not len(embeds) > 0:
 			raise app_commands.errors.CheckFailure("Not enough data to generate the help embed")
 
-		await interaction.response.edit_message(embeds=embeds, view=self.view)
+		#await interaction.response.edit_message(embeds=embeds, view=self.view)
+		await interaction.response.edit_message(embeds=embeds)
+		
 
 
 # -- Admin Commands
 
+@is_me
 @client.command()
 async def sync(ctx):
 	fmt = await client.tree.sync()
@@ -149,31 +150,6 @@ async def sync(ctx):
 
 
 # -- Error Handler
-
-async def manage_error(target: commands.Context | discord.Interaction, error: Exception) -> None:
-    real_error = getattr(error, "original", error)
-    error_name = type(real_error).__name__
-    error_text = str(real_error) or "Nessun dettaglio aggiuntivo."
-
-    print(f"Error: {error_name}: {error_text}")
-
-    embed = discord.Embed(
-        title=error_name[:256],
-        description=error_text[:4096],
-        color=discord.Color.red(),
-    )
-
-    try:
-        if isinstance(target, commands.Context):
-            await target.send(embed=embed, delete_after=config.EDT)
-        elif isinstance(target, discord.Interaction):
-            if target.response.is_done():
-                await target.followup.send(embed=embed, ephemeral=True)
-            else:
-                await target.response.send_message(embed=embed, ephemeral=True)
-    except discord.HTTPException as e:
-        print(f"Unable to send the embed: {e}")
-
 
 @client.event
 async def on_command_error(ctx: commands.Context, error: commands.CommandError) -> None:

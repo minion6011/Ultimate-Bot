@@ -3,7 +3,9 @@ from discord import app_commands
 from discord.ext import commands
 
 import datetime, random, asyncio
+
 from database import Database
+from utils import BaseView
 
 class Giveaway(commands.Cog,
 		name="Giveaway",
@@ -114,7 +116,7 @@ class Giveaway(commands.Cog,
 		await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
-	class ExitGiveawayButton(discord.ui.View):
+	class ExitGiveawayButton(BaseView):
 		def __init__(self, msg_id):
 			self.msg_id = msg_id
 			super().__init__(timeout=None)
@@ -141,7 +143,7 @@ class Giveaway(commands.Cog,
 			await interaction.response.send_message(embed=embed,ephemeral=True)
 
 
-	class JoinGiveawayButton(discord.ui.View):
+	class JoinGiveawayButton(BaseView):
 		def __init__(self):
 			super().__init__(timeout=None)
 

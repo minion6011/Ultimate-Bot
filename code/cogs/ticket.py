@@ -5,6 +5,7 @@ from discord.ext import commands
 import asyncio
 
 from database import Database
+from utils import BaseView
 
 class Ticket(commands.Cog,
         name="Ticket",
@@ -91,7 +92,7 @@ class Ticket(commands.Cog,
                 color = discord.Color.green()
             )
 
-            view = discord.ui.View(timeout=None)
+            view = BaseView(timeout=None)
             view.add_item(
                 Ticket.OpenTicketBtn(
                     str(text.value)
@@ -100,7 +101,7 @@ class Ticket(commands.Cog,
 
             await interaction.channel.send(embed=embed, view=view)
             
-    class OpenTicketView(discord.ui.View):
+    class OpenTicketView(BaseView):
         def __init__(self):
             super().__init__(timeout=None)
             self.add_item(Ticket.OpenTicketBtn(label=None))
@@ -169,7 +170,7 @@ class Ticket(commands.Cog,
             await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
-    class CloseTicketBtn(discord.ui.View):
+    class CloseTicketBtn(BaseView):
         def __init__(self):
             super().__init__(timeout=None)
 
@@ -199,7 +200,7 @@ class Ticket(commands.Cog,
             await interaction.channel.delete()
 
 
-    class TicketBtn(discord.ui.View):
+    class TicketBtn(BaseView):
         def __init__(self):
             super().__init__()
             self.value = None

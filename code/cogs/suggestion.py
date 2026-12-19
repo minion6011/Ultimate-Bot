@@ -5,7 +5,7 @@ from discord.ext import commands
 import typing
 from typing import Literal
 
-from config import Config as config
+from utils import message_exists, BaseView
 from database import Database
 
 class Suggestion(commands.Cog,
@@ -21,14 +21,6 @@ class Suggestion(commands.Cog,
 	
 	async def cog_load(self) -> None:
 		self.client.add_view(self.SuggestionButtons())
-
-
-	@commands.Cog.listener()
-	async def on_message_delete(self, message):
-		if not isinstance(message, discord.Message):
-			return
-		
-		Database.Suggestion.removeSuggestionByMessage(message)
 	
 
 	@commands.Cog.listener()
@@ -147,7 +139,7 @@ Suggestion:
 		await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
-	class SuggestionButtons(discord.ui.View):
+	class SuggestionButtons(BaseView):
 		def __init__(self):
 			super().__init__(timeout=None)
 
@@ -314,11 +306,18 @@ Suggestion:
 			return []
 
 		suggestions = Database.Suggestion.getChannelSuggestionIds(interaction.channel)
+
 		query = current.strip().lower()
 
 		autocomplete: typing.List[app_commands.Choice[str]] = []
 
 		for sug_id, name in suggestions:
+			message = interaction.channel.get_partial_message(sug_id)
+			status = await message_exists(interaction.channel, message)
+			if not status:
+				Database.Suggestion.removeSuggestionByMessage(message)
+				continue
+
 			label = f"{name} | {sug_id}"
 
 			if not query or query in sug_id or query in name.lower():
