@@ -18,7 +18,7 @@ class Config:
     ownersId = [0]
 
     class Moderation:
-        MaxNukeAmount = 150
+        MaxNukeAmount = 100
 
     class Verify:
         FontPath = r".\captcha.ttf"
